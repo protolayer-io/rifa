@@ -6,7 +6,11 @@ const configSchema = z.object({
   pricePerNumberArs: z.coerce.number().positive().default(1000),
   reservationMinutes: z.coerce.number().int().min(1).max(1440).default(15),
   maxNumbersPerOrder: z.coerce.number().int().min(1).max(1000).default(20),
-  appBaseUrl: z.url().optional(),
+  // Sin barra final: las URLs se arman concatenando `${appBaseUrl}/ruta`.
+  appBaseUrl: z
+    .url()
+    .transform((url) => url.replace(/\/+$/, ''))
+    .optional(),
   adminKey: z.string().min(8).optional(),
   mpAccessToken: z.string().min(1).optional(),
   mpPublicKey: z.string().optional(),

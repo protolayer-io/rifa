@@ -60,6 +60,20 @@ describe('getConfig', () => {
     expect(config.adminKey).toBe('clave-super-secreta');
   });
 
+  test('quita la barra final de APP_BASE_URL', () => {
+    process.env.APP_BASE_URL = 'https://rifa.example.com/';
+    expect(getConfig().appBaseUrl).toBe('https://rifa.example.com');
+  });
+
+  test('quita múltiples barras finales de APP_BASE_URL', () => {
+    process.env.APP_BASE_URL = 'https://rifa.example.com//';
+    expect(getConfig().appBaseUrl).toBe('https://rifa.example.com');
+  });
+
+  test('appBaseUrl queda undefined sin APP_BASE_URL', () => {
+    expect(getConfig().appBaseUrl).toBeUndefined();
+  });
+
   test('lanza un error claro con configuración inválida', () => {
     process.env.RAFFLE_TOTAL_NUMBERS = '1';
     expect(() => getConfig()).toThrow(/Configuración inválida/);
