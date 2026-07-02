@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { getConfig } from "@/lib/config";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,36 +13,39 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const SITE_TITLE = "Rifa Vero — Elegí tus números y participá";
-const SITE_DESCRIPTION =
-  "Elegí tus números de la suerte, pagá con Mercado Pago escaneando un QR y quedá registrado al instante. ¡Participá de la rifa!";
+export function generateMetadata(): Metadata {
+  const { raffleName, appBaseUrl } = getConfig();
+  const title = `${raffleName} — Elegí tus números y participá`;
+  const description =
+    "Elegí tus números de la suerte, pagá con Mercado Pago escaneando un QR y quedá registrado al instante. ¡Participá de la rifa!";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_BASE_URL || "http://localhost:3000"),
-  title: SITE_TITLE,
-  description: SITE_DESCRIPTION,
-  openGraph: {
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-    type: "website",
-    locale: "es_AR",
-    siteName: "Rifa Vero",
-    images: [
-      {
-        url: "/og-rifa.jpg",
-        width: 800,
-        height: 800,
-        alt: "Rifa Vero — comprá tu número y participá",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-    images: ["/og-rifa.jpg"],
-  },
-};
+  return {
+    metadataBase: new URL(appBaseUrl || "http://localhost:3000"),
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      locale: "es_AR",
+      siteName: raffleName,
+      images: [
+        {
+          url: "/og-rifa.jpg",
+          width: 800,
+          height: 800,
+          alt: `${raffleName} — comprá tu número y participá`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/og-rifa.jpg"],
+    },
+  };
+}
 
 export default function RootLayout({
   children,

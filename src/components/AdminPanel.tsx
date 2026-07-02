@@ -27,7 +27,7 @@ const STATUS_BADGES: Record<OrderStatus, { label: string; className: string }> =
   conflict: { label: '⚠ Conflicto', className: 'bg-rose-100 text-rose-700' },
 };
 
-export function AdminPanel() {
+export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }) {
   const [key, setKey] = useState('');
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [data, setData] = useState<AdminData | null>(null);
@@ -120,7 +120,7 @@ export function AdminPanel() {
     <div className="flex-1 bg-gradient-to-b from-violet-50 to-white">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-extrabold text-slate-800">Rifa Vero — Administración</h1>
+          <h1 className="text-2xl font-extrabold text-slate-800">{raffleName} — Administración</h1>
           <button
             type="button"
             onClick={() => {
