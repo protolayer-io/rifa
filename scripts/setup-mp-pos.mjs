@@ -92,7 +92,6 @@ const pos = await mp('POST', '/pos', {
   name: `${NAME} QR`,
   external_id: POS_EXTERNAL_ID,
   store_id: Number(storeId),
-  external_store_id: STORE_EXTERNAL_ID,
   fixed_amount: true,
   category: 621102,
 });

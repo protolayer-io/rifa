@@ -90,7 +90,6 @@ async function ensurePos(
       name: `${config.raffleName} QR`,
       external_id: posExternalId,
       store_id: Number(storeId),
-      external_store_id: storeExternalId,
       fixed_amount: true,
       category: 621102,
     }),
