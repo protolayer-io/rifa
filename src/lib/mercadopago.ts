@@ -55,10 +55,11 @@ async function ensurePos(
       location: {
         street_name: 'Venta online',
         street_number: '1',
-        city_name: 'Buenos Aires',
+        // MP valida city_name contra su lista de localidades; "La Plata" es válida.
+        city_name: 'La Plata',
         state_name: 'Buenos Aires',
-        latitude: -34.6037,
-        longitude: -58.3816,
+        latitude: -34.9214,
+        longitude: -57.9544,
         reference: 'Rifa online',
       },
     }),
