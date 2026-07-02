@@ -158,6 +158,12 @@ export interface DynamicQr {
 }
 
 let cachedCollectorId: string | null = null;
+let lastQrError: string | null = null;
+
+/** Último error del QR interoperable (para diagnóstico vía /api/health). */
+export function getLastQrError(): string | null {
+  return lastQrError;
+}
 
 /**
  * El collector del QR debe ser exactamente el dueño del access token
@@ -184,6 +190,19 @@ async function getCollectorId(accessToken: string): Promise<string> {
  * ver `npm run setup:qr`. Devuelve null si no está configurado.
  */
 export async function createDynamicQrOrder(
+  input: RafflePreferenceInput,
+): Promise<DynamicQr | null> {
+  try {
+    const result = await createDynamicQrOrderInner(input);
+    lastQrError = null;
+    return result;
+  } catch (error) {
+    lastQrError = error instanceof Error ? error.message : String(error);
+    throw error;
+  }
+}
+
+async function createDynamicQrOrderInner(
   input: RafflePreferenceInput,
 ): Promise<DynamicQr | null> {
   const config = getConfig();

@@ -1,5 +1,6 @@
 import { fail, ok } from '@/lib/api';
 import { getConfig } from '@/lib/config';
+import { getLastQrError } from '@/lib/mercadopago';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,9 @@ export async function GET() {
       hasWebhookSecret: Boolean(config.mpWebhookSecret),
       hasAdminKey: Boolean(config.adminKey),
       appBaseUrl: config.appBaseUrl ?? null,
+      posExternalId: config.mpPosExternalId,
+      commit: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
+      lastQrError: getLastQrError(),
     });
   } catch (error) {
     // El mensaje de zod solo nombra el campo inválido, nunca valores.
