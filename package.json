@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "setup:qr": "node scripts/setup-mp-pos.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

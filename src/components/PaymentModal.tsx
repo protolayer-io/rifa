@@ -7,6 +7,8 @@ import { formatArs } from '@/lib/money';
 export interface PendingOrder {
   orderId: string;
   initPoint: string;
+  /** Trama EMVCo del QR interoperable; si es null se codifica el init_point. */
+  qrData: string | null;
   totalAmountCents: number;
   numbers: number[];
   expiresAt: string | null;
@@ -40,7 +42,7 @@ export function PaymentModal({ order, onClose, onPaid }: PaymentModalProps) {
 
   useEffect(() => {
     let active = true;
-    QRCode.toDataURL(order.initPoint, {
+    QRCode.toDataURL(order.qrData ?? order.initPoint, {
       width: 640,
       margin: 1,
       color: { dark: '#3b0764', light: '#ffffff' },
@@ -50,7 +52,7 @@ export function PaymentModal({ order, onClose, onPaid }: PaymentModalProps) {
     return () => {
       active = false;
     };
-  }, [order.initPoint]);
+  }, [order.qrData, order.initPoint]);
 
   useEffect(() => {
     if (status !== 'waiting') return;
@@ -111,7 +113,16 @@ export function PaymentModal({ order, onClose, onPaid }: PaymentModalProps) {
           <div className="flex flex-col items-center gap-4 text-center">
             <h2 className="text-2xl font-bold text-slate-800">Escaneá y pagá</h2>
             <p className="text-sm text-slate-500">
-              Abrí la cámara o la app de <strong>Mercado Pago</strong> y escaneá el código.
+              {order.qrData ? (
+                <>
+                  Escanealo con la app de <strong>Mercado Pago</strong> o la de tu banco.
+                </>
+              ) : (
+                <>
+                  Abrí la cámara del celular, escaneá el código y pagá con{' '}
+                  <strong>Mercado Pago</strong>.
+                </>
+              )}
             </p>
 
             <div className="rounded-2xl border-2 border-violet-100 bg-white p-3 shadow-inner">

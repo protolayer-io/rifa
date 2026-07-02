@@ -11,7 +11,11 @@ const configSchema = z.object({
   mpAccessToken: z.string().min(1).optional(),
   mpPublicKey: z.string().optional(),
   mpWebhookSecret: z.string().optional(),
-  mpUserId: z.string().optional(),
+  mpUserId: z.string().regex(/^\d+$/, 'MP_USER_ID debe ser numérico').optional(),
+  mpPosExternalId: z
+    .string()
+    .regex(/^[A-Za-z0-9]{1,39}$/, 'Solo letras y números, sin espacios ni guiones')
+    .default('RIFAVERO1'),
   databasePath: z.string().default('./data/rifa.db'),
 });
 
@@ -33,6 +37,7 @@ export function getConfig(): AppConfig {
     mpPublicKey: process.env.NEXT_PUBLIC_MP_PUBLIC_KEY || undefined,
     mpWebhookSecret: process.env.MP_WEBHOOK_SECRET || undefined,
     mpUserId: process.env.MP_USER_ID || undefined,
+    mpPosExternalId: process.env.MP_POS_EXTERNAL_ID || undefined,
     databasePath: process.env.DATABASE_PATH || undefined,
   });
   if (!parsed.success) {

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { fail, ok } from '@/lib/api';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
-import { createRafflePreference } from '@/lib/mercadopago';
+import { createDynamicQrOrder, createRafflePreference } from '@/lib/mercadopago';
 import { arsToCents } from '@/lib/money';
 import {
   attachPreference,
@@ -75,17 +75,29 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const preference = await createRafflePreference({
+    const paymentInput = {
       orderId: order.id,
       numbers: order.numbers,
       totalAmountCents: order.totalAmountCents,
       expiresAtIso: order.expiresAt!,
-    });
+    };
+    const preference = await createRafflePreference(paymentInput);
     attachPreference(db, order.id, preference.id);
+
+    // QR interoperable (EMVCo): lo escanean la app de MP y las de los bancos.
+    // Si falla o no está configurado, el QR muestra el link de Checkout Pro.
+    let qrData: string | null = null;
+    try {
+      qrData = (await createDynamicQrOrder(paymentInput))?.qrData ?? null;
+    } catch (error) {
+      console.error('POST /api/orders — QR dinámico falló, se usa el QR con link', error);
+    }
+
     return ok(
       {
         orderId: order.id,
         initPoint: preference.initPoint,
+        qrData,
         totalAmountCents: order.totalAmountCents,
         numbers: order.numbers,
         expiresAt: order.expiresAt,

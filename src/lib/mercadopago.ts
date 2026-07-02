@@ -81,6 +81,70 @@ export async function createRafflePreference(
   return { id: result.id, initPoint: result.init_point };
 }
 
+export interface DynamicQr {
+  /** Trama EMVCo: la escanean nativamente la app de MP y las de los bancos. */
+  qrData: string;
+  inStoreOrderId: string;
+}
+
+/**
+ * Crea una orden "Instore" con QR dinámico (estándar EMVCo / QR interoperable
+ * argentino). Requiere MP_USER_ID y una caja (POS) con MP_POS_EXTERNAL_ID —
+ * ver `npm run setup:qr`. Devuelve null si no está configurado.
+ */
+export async function createDynamicQrOrder(
+  input: RafflePreferenceInput,
+): Promise<DynamicQr | null> {
+  const config = getConfig();
+  if (!config.mpUserId || !config.mpAccessToken) return null;
+
+  const amount = centsToArs(input.totalAmountCents);
+  const title =
+    input.numbers.length === 1
+      ? `${config.raffleName} — número ${input.numbers[0]}`
+      : `${config.raffleName} — números ${input.numbers.join(', ')}`;
+
+  const url = `https://api.mercadopago.com/instore/orders/qr/seller/collectors/${config.mpUserId}/pos/${config.mpPosExternalId}/qrs`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${config.mpAccessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      external_reference: input.orderId,
+      title: title.slice(0, 250),
+      description: title.slice(0, 250),
+      total_amount: amount,
+      expiration_date: input.expiresAtIso,
+      items: [
+        {
+          sku_number: input.orderId.replace(/-/g, ''),
+          category: 'marketplace',
+          title: title.slice(0, 250),
+          description: title.slice(0, 250),
+          unit_price: amount,
+          quantity: 1,
+          unit_measure: 'unit',
+          total_amount: amount,
+        },
+      ],
+      notification_url: config.appBaseUrl
+        ? `${config.appBaseUrl}/api/webhooks/mercadopago`
+        : undefined,
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`QR dinámico de Mercado Pago falló (${res.status}): ${await res.text()}`);
+  }
+  const json = (await res.json()) as { qr_data?: string; in_store_order_id?: string };
+  if (!json.qr_data) {
+    throw new Error('Mercado Pago no devolvió qr_data para el QR dinámico');
+  }
+  return { qrData: json.qr_data, inStoreOrderId: json.in_store_order_id ?? '' };
+}
+
 /** Consulta un pago por id (usado por el webhook; nunca se confía en el body). */
 export async function fetchPayment(paymentId: string): Promise<ApprovedPayment | null> {
   const payment = await new Payment(getMpClient()).get({ id: paymentId });
