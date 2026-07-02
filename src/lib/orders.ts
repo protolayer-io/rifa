@@ -23,6 +23,9 @@ export interface GridState {
   reserved: number[];
 }
 
+/** Marcador de pago registrado a mano por el admin (efectivo, transferencia…). */
+export const MANUAL_PAYMENT_ID = 'manual';
+
 export class NumbersUnavailableError extends Error {
   constructor(public readonly numbers: number[]) {
     super(`Números no disponibles: ${numbers.join(', ')}`);
@@ -212,12 +215,17 @@ export function markOrderPaid(
   return run();
 }
 
-/** Cancela una orden no pagada y libera sus números. */
+/**
+ * Cancela una orden y libera sus números. Las órdenes pagadas vía Mercado
+ * Pago no se pueden cancelar; las marcadas a mano por el admin sí.
+ */
 export function cancelOrder(db: Db, orderId: string): Order | null {
   const run = db.transaction((): Order | null => {
     const order = getOrder(db, orderId);
     if (!order) return null;
-    if (order.status === 'paid') throw new Error('No se puede cancelar una orden pagada');
+    if (order.status === 'paid' && order.mpPaymentId !== MANUAL_PAYMENT_ID) {
+      throw new Error('No se puede cancelar una orden pagada por Mercado Pago');
+    }
     db.prepare(`DELETE FROM order_numbers WHERE order_id = ?`).run(orderId);
     db.prepare(`UPDATE orders SET status = 'cancelled' WHERE id = ?`).run(orderId);
     return getOrder(db, orderId);

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { formatArs } from '@/lib/money';
-import type { Order, OrderStatus } from '@/lib/orders';
+import { MANUAL_PAYMENT_ID, type Order, type OrderStatus } from '@/lib/orders';
 
 interface AdminStats {
   totalNumbers: number;
@@ -19,6 +19,21 @@ interface AdminData {
 
 const REFRESH_MS = 10_000;
 
+/** Parsea "3, 15, 20-25" → [3, 15, 20, 21, 22, 23, 24, 25]. */
+function parseNumbersInput(input: string): number[] {
+  const numbers = new Set<number>();
+  for (const part of input.split(/[,\s]+/).filter(Boolean)) {
+    const range = part.match(/^(\d+)-(\d+)$/);
+    if (range) {
+      const [from, to] = [Number(range[1]), Number(range[2])].sort((a, b) => a - b);
+      for (let i = from; i <= to && i - from < 1000; i++) numbers.add(i);
+    } else if (/^\d+$/.test(part)) {
+      numbers.add(Number(part));
+    }
+  }
+  return [...numbers].sort((a, b) => a - b);
+}
+
 const STATUS_BADGES: Record<OrderStatus, { label: string; className: string }> = {
   paid: { label: 'Pagada', className: 'bg-emerald-100 text-emerald-700' },
   pending: { label: 'Pendiente', className: 'bg-amber-100 text-amber-700' },
@@ -32,6 +47,11 @@ export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [manualNumbers, setManualNumbers] = useState('');
+  const [manualName, setManualName] = useState('');
+  const [manualContact, setManualContact] = useState('');
+  const [manualStatus, setManualStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isSavingManual, setIsSavingManual] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -77,6 +97,52 @@ export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }
     sessionStorage.setItem('rifa-admin-key', key.trim());
     setSavedKey(key.trim());
     setKey('');
+  };
+
+  const handleManualSale = async () => {
+    if (!savedKey || isSavingManual) return;
+    const numbers = parseNumbersInput(manualNumbers);
+    if (numbers.length === 0) {
+      setManualStatus({ ok: false, text: 'Ingresá al menos un número (ej: 3, 15, 20-25)' });
+      return;
+    }
+    if (manualName.trim().length < 2) {
+      setManualStatus({ ok: false, text: 'Ingresá el nombre del comprador' });
+      return;
+    }
+    setIsSavingManual(true);
+    setManualStatus(null);
+    try {
+      const res = await fetch('/api/admin/orders/manual', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${savedKey}`,
+        },
+        body: JSON.stringify({
+          name: manualName.trim(),
+          contact: manualContact.trim(),
+          numbers,
+        }),
+      });
+      const json = await res.json();
+      if (!json.ok) {
+        setManualStatus({ ok: false, text: json.error ?? 'No se pudo registrar la venta' });
+        return;
+      }
+      setManualStatus({
+        ok: true,
+        text: `Listo: ${numbers.join(', ')} marcados como pagados a nombre de ${manualName.trim()}.`,
+      });
+      setManualNumbers('');
+      setManualName('');
+      setManualContact('');
+      load(savedKey);
+    } catch {
+      setManualStatus({ ok: false, text: 'Error de conexión' });
+    } finally {
+      setIsSavingManual(false);
+    }
   };
 
   const handleCancel = async (orderId: string) => {
@@ -157,6 +223,61 @@ export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }
               ))}
             </div>
 
+            <div className="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-violet-100">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-violet-600">
+                Registrar venta manual
+              </h2>
+              <p className="mt-1 text-xs text-slate-400">
+                Para ventas en efectivo o transferencia: los números quedan marcados como
+                vendidos en la página.
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                <input
+                  type="text"
+                  value={manualNumbers}
+                  onChange={(e) => setManualNumbers(e.target.value)}
+                  placeholder="Números (ej: 3, 15, 20-25)"
+                  aria-label="Números vendidos"
+                  className="w-full rounded-xl border border-violet-100 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-violet-300"
+                />
+                <input
+                  type="text"
+                  value={manualName}
+                  onChange={(e) => setManualName(e.target.value)}
+                  placeholder="Nombre del comprador *"
+                  aria-label="Nombre del comprador"
+                  className="w-full rounded-xl border border-violet-100 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-violet-300"
+                />
+                <input
+                  type="text"
+                  value={manualContact}
+                  onChange={(e) => setManualContact(e.target.value)}
+                  placeholder="Contacto (opcional)"
+                  aria-label="Contacto del comprador"
+                  className="w-full rounded-xl border border-violet-100 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-violet-300"
+                />
+                <button
+                  type="button"
+                  onClick={handleManualSale}
+                  disabled={isSavingManual}
+                  className="rounded-xl bg-gradient-to-r from-violet-600 to-pink-500 px-5 py-2.5 text-sm font-bold text-white transition enabled:hover:opacity-90 disabled:opacity-40"
+                >
+                  {isSavingManual ? 'Guardando…' : 'Marcar pagados'}
+                </button>
+              </div>
+              {manualStatus && (
+                <p
+                  className={`mt-2 rounded-lg px-3 py-2 text-sm ${
+                    manualStatus.ok
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-rose-50 text-rose-600'
+                  }`}
+                >
+                  {manualStatus.text}
+                </p>
+              )}
+            </div>
+
             <div className="mt-6 overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-violet-100">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="border-b border-violet-50 text-xs uppercase tracking-wide text-slate-400">
@@ -172,7 +293,11 @@ export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }
                 </thead>
                 <tbody className="divide-y divide-violet-50">
                   {data.orders.map((order) => {
-                    const badge = STATUS_BADGES[order.status];
+                    const isManual = order.mpPaymentId === MANUAL_PAYMENT_ID;
+                    const badge =
+                      order.status === 'paid' && isManual
+                        ? { label: 'Pagada (manual)', className: 'bg-sky-100 text-sky-700' }
+                        : STATUS_BADGES[order.status];
                     return (
                       <tr key={order.id} className="text-slate-700">
                         <td className="px-4 py-3 font-semibold">{order.numbers.join(', ')}</td>
@@ -193,7 +318,9 @@ export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }
                           })}
                         </td>
                         <td className="px-4 py-3">
-                          {(order.status === 'pending' || order.status === 'conflict') && (
+                          {(order.status === 'pending' ||
+                            order.status === 'conflict' ||
+                            (order.status === 'paid' && isManual)) && (
                             <button
                               type="button"
                               onClick={() => handleCancel(order.id)}

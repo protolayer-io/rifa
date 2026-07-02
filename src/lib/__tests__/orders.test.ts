@@ -8,6 +8,7 @@ import {
   getGridState,
   getOrder,
   listOrders,
+  MANUAL_PAYMENT_ID,
   markOrderPaid,
   NumbersUnavailableError,
   attachPreference,
@@ -147,10 +148,21 @@ describe('cancelOrder / deleteOrder / attachPreference', () => {
     expect(getGridState(db).reserved).toEqual([]);
   });
 
-  test('no permite cancelar una orden pagada', () => {
+  test('no permite cancelar una orden pagada por Mercado Pago', () => {
     const order = createOrder(db, { ...BASE_INPUT, numbers: [20] });
     markOrderPaid(db, order.id, 'pay-1');
     expect(() => cancelOrder(db, order.id)).toThrow(/pagada/);
+  });
+
+  test('una venta manual del admin sí se puede cancelar y libera los números', () => {
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [40, 41] });
+    markOrderPaid(db, order.id, MANUAL_PAYMENT_ID);
+    expect(getGridState(db).sold).toEqual([40, 41]);
+
+    const cancelled = cancelOrder(db, order.id);
+
+    expect(cancelled?.status).toBe('cancelled');
+    expect(getGridState(db).sold).toEqual([]);
   });
 
   test('deleteOrder elimina la orden y libera los números (rollback de MP)', () => {
