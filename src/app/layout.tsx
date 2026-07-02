@@ -12,10 +12,35 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_TITLE = "Rifa Vero — Elegí tus números y participá";
+const SITE_DESCRIPTION =
+  "Elegí tus números de la suerte, pagá con Mercado Pago escaneando un QR y quedá registrado al instante. ¡Participá de la rifa!";
+
 export const metadata: Metadata = {
-  title: "Rifa Vero — Elegí tus números y participá",
-  description:
-    "Elegí tus números de la suerte, pagá con Mercado Pago escaneando un QR y quedá registrado al instante.",
+  metadataBase: new URL(process.env.APP_BASE_URL || "http://localhost:3000"),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    type: "website",
+    locale: "es_AR",
+    siteName: "Rifa Vero",
+    images: [
+      {
+        url: "/og-rifa.jpg",
+        width: 800,
+        height: 800,
+        alt: "Rifa Vero — comprá tu número y participá",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/og-rifa.jpg"],
+  },
 };
 
 export default function RootLayout({
