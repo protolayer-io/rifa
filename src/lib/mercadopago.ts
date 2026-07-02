@@ -25,6 +25,76 @@ export function getMpClient(): MercadoPagoConfig {
   return cachedClient;
 }
 
+/**
+ * Crea (una sola vez) la sucursal y la caja que el QR interoperable necesita.
+ * Se invoca automáticamente cuando Mercado Pago responde "Point of sale not
+ * found", así no hace falta ningún setup manual.
+ */
+async function ensurePos(
+  headers: Record<string, string>,
+  collectorId: string,
+): Promise<void> {
+  const config = getConfig();
+  const posExternalId = config.mpPosExternalId;
+  const storeExternalId = `${posExternalId}STORE`;
+
+  const found = await fetch(`https://api.mercadopago.com/pos?external_id=${posExternalId}`, {
+    headers,
+  });
+  const foundJson = (await found.json().catch(() => ({}))) as {
+    results?: { external_id?: string }[];
+  };
+  if (foundJson.results?.some((p) => p.external_id === posExternalId)) return;
+
+  const storeRes = await fetch(`https://api.mercadopago.com/users/${collectorId}/stores`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      name: config.raffleName,
+      external_id: storeExternalId,
+      location: {
+        street_name: 'Venta online',
+        street_number: '1',
+        city_name: 'Buenos Aires',
+        state_name: 'Buenos Aires',
+        latitude: -34.6037,
+        longitude: -58.3816,
+        reference: 'Rifa online',
+      },
+    }),
+  });
+  let storeId = ((await storeRes.json().catch(() => ({}))) as { id?: number | string }).id;
+  if (!storeId) {
+    // Puede existir de un intento anterior: la buscamos.
+    const findStore = await fetch(
+      `https://api.mercadopago.com/users/${collectorId}/stores/search?external_id=${storeExternalId}`,
+      { headers },
+    );
+    const findJson = (await findStore.json().catch(() => ({}))) as {
+      results?: { id?: number | string }[];
+    };
+    storeId = findJson.results?.[0]?.id;
+  }
+  if (!storeId) throw new Error('No se pudo crear la sucursal para el QR interoperable');
+
+  const posRes = await fetch('https://api.mercadopago.com/pos', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      name: `${config.raffleName} QR`,
+      external_id: posExternalId,
+      store_id: Number(storeId),
+      external_store_id: storeExternalId,
+      fixed_amount: true,
+      category: 621102,
+    }),
+  });
+  const posJson = (await posRes.json().catch(() => ({}))) as { id?: number };
+  if (!posJson.id) {
+    throw new Error(`No se pudo crear la caja para el QR interoperable (${posRes.status})`);
+  }
+}
+
 export interface RafflePreferenceInput {
   orderId: string;
   numbers: number[];
@@ -127,35 +197,44 @@ export async function createDynamicQrOrder(
       : `${config.raffleName} — números ${input.numbers.join(', ')}`;
 
   const url = `https://api.mercadopago.com/instore/orders/qr/seller/collectors/${collectorId}/pos/${config.mpPosExternalId}/qrs`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${config.mpAccessToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      external_reference: input.orderId,
-      title: title.slice(0, 250),
-      description: title.slice(0, 250),
-      total_amount: amount,
-      expiration_date: input.expiresAtIso,
-      items: [
-        {
-          sku_number: input.orderId.replace(/-/g, ''),
-          category: 'marketplace',
-          title: title.slice(0, 250),
-          description: title.slice(0, 250),
-          unit_price: amount,
-          quantity: 1,
-          unit_measure: 'unit',
-          total_amount: amount,
-        },
-      ],
-      notification_url: config.appBaseUrl
-        ? `${config.appBaseUrl}/api/webhooks/mercadopago`
-        : undefined,
-    }),
-  });
+  const headers = {
+    Authorization: `Bearer ${config.mpAccessToken}`,
+    'Content-Type': 'application/json',
+  };
+  const requestQr = () =>
+    fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        external_reference: input.orderId,
+        title: title.slice(0, 250),
+        description: title.slice(0, 250),
+        total_amount: amount,
+        expiration_date: input.expiresAtIso,
+        items: [
+          {
+            sku_number: input.orderId.replace(/-/g, ''),
+            category: 'marketplace',
+            title: title.slice(0, 250),
+            description: title.slice(0, 250),
+            unit_price: amount,
+            quantity: 1,
+            unit_measure: 'unit',
+            total_amount: amount,
+          },
+        ],
+        notification_url: config.appBaseUrl
+          ? `${config.appBaseUrl}/api/webhooks/mercadopago`
+          : undefined,
+      }),
+    });
+
+  let res = await requestQr();
+  if (res.status === 404) {
+    // La caja todavía no existe en la cuenta: se crea sola y se reintenta.
+    await ensurePos(headers, collectorId);
+    res = await requestQr();
+  }
 
   if (!res.ok) {
     throw new Error(`QR dinámico de Mercado Pago falló (${res.status}): ${await res.text()}`);
