@@ -22,15 +22,12 @@ function loadDotEnv() {
 loadDotEnv();
 
 const TOKEN = process.env.MP_ACCESS_TOKEN;
-const USER_ID = process.env.MP_USER_ID;
 const POS_EXTERNAL_ID = process.env.MP_POS_EXTERNAL_ID || 'RIFAVERO1';
 const STORE_EXTERNAL_ID = `${POS_EXTERNAL_ID}STORE`;
 const NAME = process.env.RAFFLE_NAME || 'Rifa Vero';
 
-if (!TOKEN || !USER_ID) {
-  console.error('Faltan MP_ACCESS_TOKEN y/o MP_USER_ID en el entorno o .env');
-  console.error('El MP_USER_ID es el número de tu cuenta: aparece en el panel de');
-  console.error('desarrolladores o en https://api.mercadopago.com/users/me');
+if (!TOKEN) {
+  console.error('Falta MP_ACCESS_TOKEN en el entorno o .env');
   process.exit(1);
 }
 
@@ -43,6 +40,15 @@ async function mp(method, path, body) {
   const json = await res.json().catch(() => ({}));
   return { status: res.status, json };
 }
+
+// 0. El collector debe ser el dueño del token: se detecta solo.
+const me = await mp('GET', '/users/me');
+const USER_ID = me.json?.id;
+if (!USER_ID) {
+  console.error('El token no es válido o no se pudo consultar /users/me:', me.status);
+  process.exit(1);
+}
+console.log(`✓ Cuenta detectada: ${me.json.nickname ?? ''} (user id ${USER_ID})`);
 
 // 1. ¿Ya existe la caja?
 const search = await mp('GET', `/pos?external_id=${POS_EXTERNAL_ID}`);
@@ -96,6 +102,6 @@ if (!pos.json?.id) {
 }
 console.log(`✓ Caja creada (id ${pos.json.id}, external_id ${POS_EXTERNAL_ID})`);
 console.log('');
-console.log('Listo. Verificá estas variables en Railway y redeployá:');
-console.log(`  MP_USER_ID=${USER_ID}`);
+console.log('Listo. Verificá en Railway que exista (o dejá el default):');
 console.log(`  MP_POS_EXTERNAL_ID=${POS_EXTERNAL_ID}`);
+console.log('(MP_USER_ID ya no es necesario: la app lo detecta sola del token)');

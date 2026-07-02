@@ -87,6 +87,27 @@ export interface DynamicQr {
   inStoreOrderId: string;
 }
 
+let cachedCollectorId: string | null = null;
+
+/**
+ * El collector del QR debe ser exactamente el dueño del access token
+ * ("Collector ID and Caller ID must be the same"), así que se detecta
+ * automáticamente vía /users/me en lugar de confiar en MP_USER_ID.
+ */
+async function getCollectorId(accessToken: string): Promise<string> {
+  if (cachedCollectorId) return cachedCollectorId;
+  const res = await fetch('https://api.mercadopago.com/users/me', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) {
+    throw new Error(`No se pudo obtener el user id de Mercado Pago (${res.status})`);
+  }
+  const json = (await res.json()) as { id?: number };
+  if (!json.id) throw new Error('Mercado Pago no devolvió el id de usuario');
+  cachedCollectorId = String(json.id);
+  return cachedCollectorId;
+}
+
 /**
  * Crea una orden "Instore" con QR dinámico (estándar EMVCo / QR interoperable
  * argentino). Requiere MP_USER_ID y una caja (POS) con MP_POS_EXTERNAL_ID —
@@ -96,7 +117,8 @@ export async function createDynamicQrOrder(
   input: RafflePreferenceInput,
 ): Promise<DynamicQr | null> {
   const config = getConfig();
-  if (!config.mpUserId || !config.mpAccessToken) return null;
+  if (!config.mpAccessToken) return null;
+  const collectorId = await getCollectorId(config.mpAccessToken);
 
   const amount = centsToArs(input.totalAmountCents);
   const title =
@@ -104,7 +126,7 @@ export async function createDynamicQrOrder(
       ? `${config.raffleName} — número ${input.numbers[0]}`
       : `${config.raffleName} — números ${input.numbers.join(', ')}`;
 
-  const url = `https://api.mercadopago.com/instore/orders/qr/seller/collectors/${config.mpUserId}/pos/${config.mpPosExternalId}/qrs`;
+  const url = `https://api.mercadopago.com/instore/orders/qr/seller/collectors/${collectorId}/pos/${config.mpPosExternalId}/qrs`;
   const res = await fetch(url, {
     method: 'POST',
     headers: {
