@@ -63,7 +63,8 @@ async function ensurePos(
       },
     }),
   });
-  let storeId = ((await storeRes.json().catch(() => ({}))) as { id?: number | string }).id;
+  const storeJson = (await storeRes.json().catch(() => ({}))) as { id?: number | string };
+  let storeId = storeJson.id;
   if (!storeId) {
     // Puede existir de un intento anterior: la buscamos.
     const findStore = await fetch(
@@ -75,7 +76,11 @@ async function ensurePos(
     };
     storeId = findJson.results?.[0]?.id;
   }
-  if (!storeId) throw new Error('No se pudo crear la sucursal para el QR interoperable');
+  if (!storeId) {
+    throw new Error(
+      `No se pudo crear la sucursal para el QR interoperable (${storeRes.status}): ${JSON.stringify(storeJson)}`,
+    );
+  }
 
   const posRes = await fetch('https://api.mercadopago.com/pos', {
     method: 'POST',
@@ -91,7 +96,9 @@ async function ensurePos(
   });
   const posJson = (await posRes.json().catch(() => ({}))) as { id?: number };
   if (!posJson.id) {
-    throw new Error(`No se pudo crear la caja para el QR interoperable (${posRes.status})`);
+    throw new Error(
+      `No se pudo crear la caja para el QR interoperable (${posRes.status}): ${JSON.stringify(posJson)}`,
+    );
   }
 }
 
