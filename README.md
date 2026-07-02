@@ -12,10 +12,14 @@ deja nombre y contacto, escanea el QR y ve la confirmación del pago en vivo.
 - Selección múltiple estilo explorador: clic, `Shift`+clic (rango) y
   `Ctrl`+clic (de a uno). En celulares, cada toque agrega/quita.
 - Reserva temporal de números (15 min por defecto) mientras se paga.
-- Pago con Checkout Pro de Mercado Pago mostrado como QR + botón para pagar
+- Pago con **QR interoperable** (lo escanean la app de Mercado Pago y las apps
+  de los bancos), con fallback automático a Checkout Pro + botón para pagar
   desde el mismo celular.
 - Confirmación en tiempo real: webhook firmado + polling de respaldo.
-- Panel `/admin` protegido con clave: ventas, recaudación y cancelaciones.
+- Panel `/admin` protegido con clave: ventas, recaudación, cancelaciones y
+  registro de ventas manuales (efectivo/transferencia).
+- `GET /api/health` para diagnosticar la configuración del deploy sin exponer
+  secretos.
 
 ## Puesta en marcha
 
@@ -39,6 +43,16 @@ npm run dev             # http://localhost:3000
 Sin URL pública el sitio funciona igual: el estado del pago se detecta por
 polling contra la API de Mercado Pago cada pocos segundos.
 
+### QR interoperable
+
+El QR que se muestra es una trama EMVCo que escanean la app de MP y las de los
+bancos. Necesita una caja (POS) en tu cuenta, identificada por
+`MP_POS_EXTERNAL_ID` (default `RIFAVERO1`): se **crea sola** en el primer pago
+si no existe, o podés crearla a mano con `npm run setup:qr`. El user id de la
+cuenta se detecta automáticamente desde el access token. Si el QR interoperable
+falla, el sitio cae solo al QR con el link de Checkout Pro (podés ver el último
+error en `GET /api/health`).
+
 ## Comandos
 
 | Comando | Qué hace |
@@ -48,6 +62,7 @@ polling contra la API de Mercado Pago cada pocos segundos.
 | `npm test` | Suite de tests (Vitest) |
 | `npm run test:coverage` | Tests con cobertura (umbral 80 % en `src/lib`) |
 | `npm run lint` | ESLint |
+| `npm run setup:qr` | Crea la sucursal y caja de MP para el QR interoperable (opcional: también se auto-crean) |
 
 ## Deploy
 
@@ -64,4 +79,6 @@ npm start   # respeta PORT si lo definís
 `https://TU-DOMINIO/admin` — ingresá la `ADMIN_KEY` del `.env`. Vas a ver
 vendidos/reservados/recaudado y todas las órdenes con su comprador y contacto
 (lo que necesitás para hacer el sorteo). Desde ahí también se puede cancelar
-una orden pendiente para liberar sus números.
+una orden pendiente para liberar sus números y **registrar ventas manuales**
+(efectivo o transferencia): elegís los números, cargás el nombre y quedan
+marcados como "Vendido" en la grilla.

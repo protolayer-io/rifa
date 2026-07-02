@@ -5,11 +5,12 @@
 **Rifa Vero** es un sitio web de una sola página para vender números de una rifa
 (típicamente de 100 o de 1000 números). No requiere registro: el comprador ve una
 grilla con los números, selecciona uno o varios, ingresa su nombre y contacto, y
-paga escaneando un código QR de Mercado Pago. El sistema confirma el pago en
-pantalla en tiempo real.
+paga escaneando un código QR (interoperable: lo leen la app de Mercado Pago y
+las apps de los bancos). El sistema confirma el pago en pantalla en tiempo real.
 
 Incluye un panel de administración simple (protegido con clave) para ver ventas
-y estados de pago, necesario para realizar el sorteo.
+y estados de pago, registrar ventas manuales (efectivo/transferencia) y
+cancelar órdenes — lo necesario para realizar el sorteo.
 
 ## 2. Stack
 
@@ -18,8 +19,8 @@ y estados de pago, necesario para realizar el sorteo.
 | Framework | Next.js (App Router) + TypeScript | Frontend + API en un solo deployable; SSR para carga rápida |
 | Estilos | Tailwind CSS 4 | UI prolija y moderna con esfuerzo mínimo |
 | Base de datos | SQLite (`better-sqlite3`) | Cero infraestructura, transacciones síncronas atómicas — ideal para la concurrencia de una rifa |
-| Pagos | SDK oficial `mercadopago` (v3) | Checkout Pro: preferencia de pago → `init_point` |
-| QR | `qrcode` (npm) | El `init_point` se renderiza como QR en el cliente |
+| Pagos | API de Mercado Pago (Instore/QR) + SDK oficial `mercadopago` (v3) | QR interoperable EMVCo como vía principal; Checkout Pro (`init_point`) como fallback y botón de pago |
+| QR | `qrcode` (npm) | El `qr_data` EMVCo (o el `init_point` de fallback) se renderiza como QR en el cliente |
 | Tests | Vitest | Unit tests de la lógica core |
 
 **Requisito de deploy:** proceso Node persistente con disco (VPS, Railway,
@@ -28,10 +29,27 @@ pública se usa para recibir webhooks.
 
 ## 3. Integración con Mercado Pago (Argentina)
 
-### 3.1 Modalidad: Checkout Pro presentado como QR
+### 3.1 Modalidad: QR interoperable (Instore dinámico) con fallback a Checkout Pro
 
-1. El backend crea una **preferencia de pago** (`POST /checkout/preferences` vía
-   SDK) con:
+Al crear una orden el backend genera **dos** medios de pago:
+
+1. **QR interoperable EMVCo** (vía principal): una orden "Instore" dinámica
+   (`POST /instore/orders/qr/seller/collectors/{collector}/pos/{pos}/qrs`) con
+   `external_reference` = id de la orden local, monto total, `expiration_date`
+   alineada con la reserva y `notification_url`. La respuesta trae `qr_data`
+   (trama EMVCo) que escanean nativamente la app de Mercado Pago **y las apps
+   de los bancos** (QR interoperable argentino).
+   - El *collector id* se detecta automáticamente vía `GET /users/me` con el
+     access token (MP exige que collector y caller coincidan), así que no hace
+     falta configurar el user id a mano.
+   - La caja (POS con `external_id` = `MP_POS_EXTERNAL_ID`) y su sucursal se
+     **auto-crean** la primera vez que MP responde "Point of sale not found".
+     También se pueden crear a mano con `npm run setup:qr`
+     (`scripts/setup-mp-pos.mjs`).
+   - Si esta vía falla, el error queda expuesto en `GET /api/health`
+     (`lastQrError`) para diagnóstico, y el modal usa el fallback.
+2. **Preferencia de Checkout Pro** (fallback + botón de pago): se crea siempre
+   (`POST /checkout/preferences` vía SDK) con:
    - `items`: un ítem "Rifa Vero — números X, Y, Z" con `unit_price` = precio ×
      cantidad, `currency_id: "ARS"`.
    - `external_reference`: el `id` de la orden local (UUID) — es la clave que
@@ -39,18 +57,13 @@ pública se usa para recibir webhooks.
    - `notification_url`: `{APP_BASE_URL}/api/webhooks/mercadopago`.
    - `expires: true` + `expiration_date_to`: ahora + 15 min (coincide con la
      reserva de los números).
-   - `back_urls` + `auto_return`: vuelven al sitio con el resultado.
-2. La respuesta trae `init_point` (URL del checkout). El frontend la muestra
-   como **código QR** (para escanear desde el celular) y también como **botón
-   de pago** (para quien ya está navegando desde el celular y no puede
-   escanear su propia pantalla).
-3. El comprador paga en el checkout de Mercado Pago con cualquier medio
-   (dinero en cuenta, tarjetas, etc.).
+   - `back_urls`: vuelven al sitio con el resultado.
 
-> Alternativa descartada: QR dinámico "Instore" (el que se escanea directo con
-> la app de MP). Requiere cuenta de vendedor con sucursal y caja configuradas.
-> El código queda aislado en `src/lib/mercadopago.ts` para poder migrar después;
-> `MP_USER_ID` ya está contemplado en el `.env` para ese caso.
+El frontend renderiza como QR el `qr_data` EMVCo si está disponible (o el
+`init_point` de la preferencia si no), y muestra además el `init_point` como
+**botón de pago** para quien navega desde el mismo celular y no puede escanear
+su propia pantalla. El comprador paga con cualquier medio (dinero en cuenta,
+tarjetas, etc.).
 
 ### 3.2 Confirmación del pago (doble vía)
 
@@ -75,7 +88,10 @@ crear una aplicación y obtener:
 | `MP_ACCESS_TOKEN` | Credencial privada (`APP_USR-…`) | Crear preferencias y consultar pagos (server) |
 | `NEXT_PUBLIC_MP_PUBLIC_KEY` | Credencial pública | Reservada para futuros widgets del SDK JS (no imprescindible en este flujo) |
 | `MP_WEBHOOK_SECRET` | Clave secreta de webhooks (se genera al configurar la URL de notificaciones en el panel) | Validar `x-signature` |
-| `MP_USER_ID` | ID numérico de la cuenta | Solo para la futura variante QR Instore |
+| `MP_POS_EXTERNAL_ID` | Identificador de la caja (POS) del QR interoperable (default `RIFAVERO1`) | Crear/reusar la caja del QR Instore |
+
+El *user id* de la cuenta (collector) **no** se configura: se detecta solo a
+partir del access token vía `GET /users/me`.
 
 Para probar: usar las credenciales de prueba de la aplicación y cuentas de
 prueba comprador/vendedor que provee MP.
@@ -87,12 +103,13 @@ RAFFLE_NAME="Rifa Vero"
 RAFFLE_TOTAL_NUMBERS=100          # 100 o 1000 (o cualquier N ≥ 2)
 RAFFLE_PRICE_PER_NUMBER=1500      # precio por número en ARS
 RESERVATION_MINUTES=15            # cuánto se reservan los números sin pagar
+MAX_NUMBERS_PER_ORDER=20          # tope de números por compra
 APP_BASE_URL=https://rifa.midominio.com
 ADMIN_KEY=una-clave-larga-secreta # acceso al panel /admin
 MP_ACCESS_TOKEN=APP_USR-...
 NEXT_PUBLIC_MP_PUBLIC_KEY=APP_USR-...
 MP_WEBHOOK_SECRET=...
-MP_USER_ID=123456789              # opcional
+MP_POS_EXTERNAL_ID=RIFAVERO1      # caja del QR interoperable (opcional)
 DATABASE_PATH=./data/rifa.db      # opcional
 ```
 
@@ -134,17 +151,23 @@ order_numbers (
   intenta re-reclamar los números; si alguno ya fue vendido a otro, la orden
   queda `conflict` y se destaca en el admin para devolver el pago manualmente.
   (Muy improbable: la preferencia de MP expira junto con la reserva.)
+- **Ventas manuales:** el admin puede registrar ventas por efectivo o
+  transferencia; la orden nace directamente `paid` con
+  `mp_payment_id = 'manual'` (el contacto es opcional). En la grilla esos
+  números se ven como "Vendido", igual que los pagados por QR.
 
 ## 6. API
 
 | Método y ruta | Descripción |
 |---|---|
 | `GET /api/numbers` | Estado de la grilla: total, precio, números vendidos y reservados |
-| `POST /api/orders` | Body `{name, contact, numbers[]}`. Valida, reserva, crea preferencia MP. Devuelve `{orderId, initPoint, amount, expiresAt}` |
+| `POST /api/orders` | Body `{name, contact, numbers[]}`. Valida, reserva, crea QR interoperable + preferencia MP. Devuelve `{orderId, initPoint, qrData, totalAmountCents, numbers, expiresAt}` (`qrData` puede ser `null` si el QR interoperable falló) |
 | `GET /api/orders/{id}/status` | Estado de la orden (con verificación activa contra MP si sigue pendiente) |
 | `POST /api/webhooks/mercadopago` | Webhook de MP (firma validada). Siempre responde 200/201 rápido |
+| `GET /api/health` | Diagnóstico de deploy: qué variables llegaron al proceso (sin exponer valores), commit deployado y último error del QR interoperable |
 | `GET /api/admin/orders` | Lista completa de órdenes con números (header `Authorization: Bearer {ADMIN_KEY}`) |
 | `POST /api/admin/orders/{id}/cancel` | Cancela una orden pendiente/conflictiva y libera sus números (misma auth) |
+| `POST /api/admin/orders/manual` | Registra una venta manual (efectivo/transferencia): la orden nace pagada. Body `{name, contact?, numbers[]}` (misma auth) |
 
 Todas las respuestas usan el sobre `{ok, data, error}`. Validación de entrada
 con `zod` en cada endpoint.
@@ -178,12 +201,17 @@ Mercado-Pago-friendly), tipografía Geist, bordes redondeados, microanimaciones.
    los números elegidos (con ✕ para quitar), el total calculado, y los campos
    obligatorios **Nombre** y **Email o teléfono** con validación en vivo.
    Botón "Ir a pagar" habilitado solo con ambos campos válidos.
-6. **Modal de pago**: QR grande generado del `init_point`, monto, cuenta
-   regresiva de la reserva (15:00), botón alternativo "Pagar desde este
-   dispositivo", y estado en vivo ("Esperando pago…" → ✅ "¡Pago recibido!").
-   Al expirar, aviso y liberación de números.
+6. **Modal de pago**: QR grande (trama EMVCo interoperable si está disponible;
+   si no, el `init_point` de Checkout Pro), monto, cuenta regresiva de la
+   reserva (15:00), botón alternativo "Pagar desde este dispositivo", y estado
+   en vivo ("Esperando pago…" → ✅ "¡Pago recibido!"). Al expirar, aviso y
+   liberación de números.
 7. **Pantalla de éxito**: check animado, números comprados, aclaración de que
    quedan registrados a su nombre.
+
+**SEO / previews:** el `title` y los metadatos Open Graph / Twitter Cards se
+derivan de `RAFFLE_NAME` (nunca hardcodeados), con la imagen
+`public/og-rifa.jpg` como logo para los previews al compartir el link.
 
 ### 7.2 Panel `/admin`
 
@@ -192,6 +220,9 @@ Mercado-Pago-friendly), tipografía Geist, bordes redondeados, microanimaciones.
 - Métricas: vendidos / reservados / disponibles / recaudado.
 - Tabla de órdenes: números, comprador, contacto, monto, estado con color,
   fecha; acción "cancelar / liberar números" para pendientes y conflictos.
+- **Venta manual**: formulario para registrar ventas en efectivo o
+  transferencia (nombre, contacto opcional, números elegidos de los
+  disponibles); la orden se crea ya pagada y los números pasan a "Vendido".
 - Auto-refresh cada 10 s.
 
 ## 8. Seguridad
