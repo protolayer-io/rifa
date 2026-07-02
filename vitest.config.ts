@@ -1,0 +1,14 @@
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    include: ['src/**/*.test.ts'],
+    environment: 'node',
+    coverage: {
+      provider: 'v8',
+      include: ['src/lib/**/*.ts'],
+      exclude: ['src/lib/db.ts', 'src/lib/mercadopago.ts', 'src/lib/api.ts'],
+      thresholds: { lines: 80, functions: 80, branches: 80 },
+    },
+  },
+});

@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rifa Vero 🎟️
 
-## Getting Started
+Sitio web para vender números de una rifa con pago por **código QR de Mercado
+Pago** (Argentina). Sin registro: el comprador elige sus números en una grilla,
+deja nombre y contacto, escanea el QR y ve la confirmación del pago en vivo.
 
-First, run the development server:
+> La especificación completa está en [SPEC.md](./SPEC.md).
+
+## Características
+
+- Grilla de números configurable (100, 1000 o los que quieras) vía `.env`.
+- Selección múltiple estilo explorador: clic, `Shift`+clic (rango) y
+  `Ctrl`+clic (de a uno). En celulares, cada toque agrega/quita.
+- Reserva temporal de números (15 min por defecto) mientras se paga.
+- Pago con Checkout Pro de Mercado Pago mostrado como QR + botón para pagar
+  desde el mismo celular.
+- Confirmación en tiempo real: webhook firmado + polling de respaldo.
+- Panel `/admin` protegido con clave: ventas, recaudación y cancelaciones.
+
+## Puesta en marcha
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env    # completá tus credenciales
+npm run dev             # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Credenciales de Mercado Pago
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Entrá a [Tus integraciones](https://www.mercadopago.com.ar/developers/panel/app)
+   y creá una aplicación (tipo *Pagos online*, solución *Checkout Pro*).
+2. Copiá el **Access Token** y la **Public Key** (usá las credenciales de
+   prueba para testear y las de producción para cobrar de verdad).
+3. En la sección **Webhooks** de la aplicación configurá la URL
+   `https://TU-DOMINIO/api/webhooks/mercadopago` para el evento **Pagos**, y
+   copiá la **clave secreta** generada en `MP_WEBHOOK_SECRET`.
+4. Completá el `.env` (ver `.env.example`, cada variable está comentada).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Sin URL pública el sitio funciona igual: el estado del pago se detecta por
+polling contra la API de Mercado Pago cada pocos segundos.
 
-## Learn More
+## Comandos
 
-To learn more about Next.js, take a look at the following resources:
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Desarrollo en `http://localhost:3000` |
+| `npm run build` / `npm start` | Build y servidor de producción |
+| `npm test` | Suite de tests (Vitest) |
+| `npm run test:coverage` | Tests con cobertura (umbral 80 % en `src/lib`) |
+| `npm run lint` | ESLint |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Necesita un proceso Node persistente con disco (Railway, Fly.io, un VPS con
+`pm2`, etc.) porque usa SQLite en `DATABASE_PATH`. No usar serverless puro.
 
-## Deploy on Vercel
+```bash
+npm run build
+npm start   # respeta PORT si lo definís
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Panel de administración
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`https://TU-DOMINIO/admin` — ingresá la `ADMIN_KEY` del `.env`. Vas a ver
+vendidos/reservados/recaudado y todas las órdenes con su comprador y contacto
+(lo que necesitás para hacer el sorteo). Desde ahí también se puede cancelar
+una orden pendiente para liberar sus números.

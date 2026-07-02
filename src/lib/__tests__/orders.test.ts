@@ -1,0 +1,181 @@
+import { beforeEach, describe, expect, test } from 'vitest';
+import { createDb, type Db } from '../db';
+import {
+  cancelOrder,
+  createOrder,
+  deleteOrder,
+  expireStaleOrders,
+  getGridState,
+  getOrder,
+  listOrders,
+  markOrderPaid,
+  NumbersUnavailableError,
+  attachPreference,
+} from '../orders';
+
+const BASE_INPUT = {
+  buyerName: 'Vero',
+  buyerContact: 'vero@example.com',
+  unitPriceCents: 150000,
+  totalNumbers: 100,
+  reservationMinutes: 15,
+};
+
+let db: Db;
+
+beforeEach(() => {
+  db = createDb(':memory:');
+});
+
+describe('createOrder', () => {
+  test('reserva números y calcula el total', () => {
+    // Arrange & Act
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [3, 4, 5] });
+
+    // Assert
+    expect(order.status).toBe('pending');
+    expect(order.numbers).toEqual([3, 4, 5]);
+    expect(order.totalAmountCents).toBe(450000);
+    expect(order.expiresAt).not.toBeNull();
+    expect(getGridState(db).reserved).toEqual([3, 4, 5]);
+  });
+
+  test('rechaza números ya reservados por otra orden', () => {
+    createOrder(db, { ...BASE_INPUT, numbers: [3, 4] });
+    expect(() => createOrder(db, { ...BASE_INPUT, numbers: [4, 5] })).toThrow(
+      NumbersUnavailableError,
+    );
+    // La transacción no debe dejar basura: el 5 sigue libre.
+    expect(getGridState(db).reserved).toEqual([3, 4]);
+  });
+
+  test('rechaza números fuera de rango', () => {
+    expect(() => createOrder(db, { ...BASE_INPUT, numbers: [0] })).toThrow(/fuera de rango/);
+    expect(() => createOrder(db, { ...BASE_INPUT, numbers: [101] })).toThrow(/fuera de rango/);
+  });
+
+  test('rechaza una selección vacía', () => {
+    expect(() => createOrder(db, { ...BASE_INPUT, numbers: [] })).toThrow(/al menos un número/);
+  });
+
+  test('deduplica números repetidos', () => {
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [7, 7, 7] });
+    expect(order.numbers).toEqual([7]);
+    expect(order.totalAmountCents).toBe(150000);
+  });
+});
+
+describe('expiración de reservas', () => {
+  test('libera los números de órdenes pendientes vencidas', () => {
+    // Arrange: orden creada hace 20 minutos con reserva de 15.
+    const past = new Date(Date.now() - 20 * 60_000);
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [1, 2], now: past });
+
+    // Act
+    const expired = expireStaleOrders(db);
+
+    // Assert
+    expect(expired).toBe(1);
+    expect(getOrder(db, order.id)?.status).toBe('expired');
+    expect(getGridState(db).reserved).toEqual([]);
+  });
+
+  test('no toca órdenes pagadas ni vigentes', () => {
+    const past = new Date(Date.now() - 20 * 60_000);
+    const paidOrder = createOrder(db, { ...BASE_INPUT, numbers: [1], now: past });
+    markOrderPaid(db, paidOrder.id, 'pay-1', past);
+    const active = createOrder(db, { ...BASE_INPUT, numbers: [2] });
+
+    expireStaleOrders(db);
+
+    expect(getOrder(db, paidOrder.id)?.status).toBe('paid');
+    expect(getOrder(db, active.id)?.status).toBe('pending');
+  });
+});
+
+describe('markOrderPaid', () => {
+  test('marca la orden como pagada y el número pasa a vendido', () => {
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [10] });
+    const paid = markOrderPaid(db, order.id, 'pay-123');
+    expect(paid?.status).toBe('paid');
+    expect(paid?.mpPaymentId).toBe('pay-123');
+    expect(getGridState(db).sold).toEqual([10]);
+  });
+
+  test('es idempotente ante webhooks duplicados', () => {
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [10] });
+    markOrderPaid(db, order.id, 'pay-123');
+    const again = markOrderPaid(db, order.id, 'pay-999');
+    expect(again?.mpPaymentId).toBe('pay-123');
+  });
+
+  test('re-reclama los números si la orden expiró pero siguen libres', () => {
+    const past = new Date(Date.now() - 20 * 60_000);
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [10], now: past });
+    expireStaleOrders(db);
+
+    const paid = markOrderPaid(db, order.id, 'pay-123');
+
+    expect(paid?.status).toBe('paid');
+    expect(getGridState(db).sold).toEqual([10]);
+  });
+
+  test('marca conflict si un número expirado ya fue vendido a otro', () => {
+    const past = new Date(Date.now() - 20 * 60_000);
+    const first = createOrder(db, { ...BASE_INPUT, numbers: [10, 11], now: past });
+    expireStaleOrders(db);
+    const second = createOrder(db, { ...BASE_INPUT, numbers: [10] });
+    markOrderPaid(db, second.id, 'pay-second');
+
+    const late = markOrderPaid(db, first.id, 'pay-late');
+
+    expect(late?.status).toBe('conflict');
+    // El 10 sigue siendo de la segunda orden; el 11 quedó reclamado por la primera.
+    expect(getGridState(db).sold.sort()).toEqual([10, 11]);
+  });
+
+  test('devuelve null para órdenes inexistentes', () => {
+    expect(markOrderPaid(db, 'no-existe', 'pay-1')).toBeNull();
+  });
+});
+
+describe('cancelOrder / deleteOrder / attachPreference', () => {
+  test('cancelar libera los números', () => {
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [20, 21] });
+    const cancelled = cancelOrder(db, order.id);
+    expect(cancelled?.status).toBe('cancelled');
+    expect(getGridState(db).reserved).toEqual([]);
+  });
+
+  test('no permite cancelar una orden pagada', () => {
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [20] });
+    markOrderPaid(db, order.id, 'pay-1');
+    expect(() => cancelOrder(db, order.id)).toThrow(/pagada/);
+  });
+
+  test('deleteOrder elimina la orden y libera los números (rollback de MP)', () => {
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [30] });
+    deleteOrder(db, order.id);
+    expect(getOrder(db, order.id)).toBeNull();
+    expect(getGridState(db).reserved).toEqual([]);
+  });
+
+  test('attachPreference guarda el id de la preferencia', () => {
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [30] });
+    attachPreference(db, order.id, 'pref-123');
+    expect(getOrder(db, order.id)?.mpPreferenceId).toBe('pref-123');
+  });
+});
+
+describe('listOrders', () => {
+  test('lista todas las órdenes, más recientes primero', () => {
+    const older = createOrder(db, {
+      ...BASE_INPUT,
+      numbers: [1],
+      now: new Date(Date.now() - 60_000),
+    });
+    const newer = createOrder(db, { ...BASE_INPUT, numbers: [2] });
+    const list = listOrders(db);
+    expect(list.map((o) => o.id)).toEqual([newer.id, older.id]);
+  });
+});

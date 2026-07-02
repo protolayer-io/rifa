@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# SQLite de la rifa
+/data/
+
+# el ejemplo de .env sí se versiona
+!.env.example

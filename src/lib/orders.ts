@@ -1,0 +1,234 @@
+import { randomUUID } from 'node:crypto';
+import type { Db } from './db';
+
+export type OrderStatus = 'pending' | 'paid' | 'expired' | 'cancelled' | 'conflict';
+
+export interface Order {
+  id: string;
+  buyerName: string;
+  buyerContact: string;
+  status: OrderStatus;
+  unitPriceCents: number;
+  totalAmountCents: number;
+  numbers: number[];
+  mpPreferenceId: string | null;
+  mpPaymentId: string | null;
+  createdAt: string;
+  expiresAt: string | null;
+  paidAt: string | null;
+}
+
+export interface GridState {
+  sold: number[];
+  reserved: number[];
+}
+
+export class NumbersUnavailableError extends Error {
+  constructor(public readonly numbers: number[]) {
+    super(`Números no disponibles: ${numbers.join(', ')}`);
+    this.name = 'NumbersUnavailableError';
+  }
+}
+
+interface OrderRow {
+  id: string;
+  buyer_name: string;
+  buyer_contact: string;
+  status: OrderStatus;
+  unit_price: number;
+  total_amount: number;
+  numbers_json: string;
+  mp_preference_id: string | null;
+  mp_payment_id: string | null;
+  created_at: string;
+  expires_at: string | null;
+  paid_at: string | null;
+}
+
+function rowToOrder(row: OrderRow): Order {
+  return {
+    id: row.id,
+    buyerName: row.buyer_name,
+    buyerContact: row.buyer_contact,
+    status: row.status,
+    unitPriceCents: row.unit_price,
+    totalAmountCents: row.total_amount,
+    numbers: JSON.parse(row.numbers_json) as number[],
+    mpPreferenceId: row.mp_preference_id,
+    mpPaymentId: row.mp_payment_id,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+    paidAt: row.paid_at,
+  };
+}
+
+/** Marca como expiradas las órdenes pendientes vencidas y libera sus números. */
+export function expireStaleOrders(db: Db, now: Date = new Date()): number {
+  const nowIso = now.toISOString();
+  const run = db.transaction(() => {
+    const stale = db
+      .prepare(
+        `SELECT id FROM orders WHERE status = 'pending' AND expires_at IS NOT NULL AND expires_at < ?`,
+      )
+      .all(nowIso) as { id: string }[];
+    if (stale.length === 0) return 0;
+    const release = db.prepare(`DELETE FROM order_numbers WHERE order_id = ?`);
+    const expire = db.prepare(`UPDATE orders SET status = 'expired' WHERE id = ?`);
+    for (const { id } of stale) {
+      release.run(id);
+      expire.run(id);
+    }
+    return stale.length;
+  });
+  return run();
+}
+
+export function getGridState(db: Db, now: Date = new Date()): GridState {
+  expireStaleOrders(db, now);
+  const rows = db
+    .prepare(
+      `SELECT n.number AS number, o.status AS status
+       FROM order_numbers n JOIN orders o ON o.id = n.order_id`,
+    )
+    .all() as { number: number; status: OrderStatus }[];
+  const sold: number[] = [];
+  const reserved: number[] = [];
+  for (const row of rows) {
+    if (row.status === 'paid' || row.status === 'conflict') sold.push(row.number);
+    else reserved.push(row.number);
+  }
+  return { sold: sold.sort((a, b) => a - b), reserved: reserved.sort((a, b) => a - b) };
+}
+
+export interface CreateOrderInput {
+  buyerName: string;
+  buyerContact: string;
+  numbers: number[];
+  unitPriceCents: number;
+  totalNumbers: number;
+  reservationMinutes: number;
+  now?: Date;
+}
+
+export function createOrder(db: Db, input: CreateOrderInput): Order {
+  const now = input.now ?? new Date();
+  const numbers = [...new Set(input.numbers)].sort((a, b) => a - b);
+
+  if (numbers.length === 0) throw new Error('Debe seleccionar al menos un número');
+  const outOfRange = numbers.filter((n) => !Number.isInteger(n) || n < 1 || n > input.totalNumbers);
+  if (outOfRange.length > 0) {
+    throw new Error(`Números fuera de rango: ${outOfRange.join(', ')}`);
+  }
+
+  expireStaleOrders(db, now);
+
+  const run = db.transaction((): Order => {
+    const placeholders = numbers.map(() => '?').join(',');
+    const taken = db
+      .prepare(`SELECT number FROM order_numbers WHERE number IN (${placeholders})`)
+      .all(...numbers) as { number: number }[];
+    if (taken.length > 0) {
+      throw new NumbersUnavailableError(taken.map((t) => t.number));
+    }
+
+    const id = randomUUID();
+    const expiresAt = new Date(now.getTime() + input.reservationMinutes * 60_000).toISOString();
+    const total = input.unitPriceCents * numbers.length;
+
+    db.prepare(
+      `INSERT INTO orders (id, buyer_name, buyer_contact, status, unit_price, total_amount,
+                           numbers_json, created_at, expires_at)
+       VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?)`,
+    ).run(
+      id,
+      input.buyerName,
+      input.buyerContact,
+      input.unitPriceCents,
+      total,
+      JSON.stringify(numbers),
+      now.toISOString(),
+      expiresAt,
+    );
+
+    const insertNumber = db.prepare(`INSERT INTO order_numbers (number, order_id) VALUES (?, ?)`);
+    for (const n of numbers) insertNumber.run(n, id);
+
+    return getOrder(db, id)!;
+  });
+
+  return run();
+}
+
+export function getOrder(db: Db, id: string): Order | null {
+  const row = db.prepare(`SELECT * FROM orders WHERE id = ?`).get(id) as OrderRow | undefined;
+  return row ? rowToOrder(row) : null;
+}
+
+export function attachPreference(db: Db, orderId: string, preferenceId: string): void {
+  db.prepare(`UPDATE orders SET mp_preference_id = ? WHERE id = ?`).run(preferenceId, orderId);
+}
+
+/** Borra una orden recién creada cuando falla la creación de la preferencia MP. */
+export function deleteOrder(db: Db, orderId: string): void {
+  const run = db.transaction(() => {
+    db.prepare(`DELETE FROM order_numbers WHERE order_id = ?`).run(orderId);
+    db.prepare(`DELETE FROM orders WHERE id = ?`).run(orderId);
+  });
+  run();
+}
+
+/**
+ * Marca una orden como pagada (idempotente). Si la reserva ya había expirado,
+ * intenta re-reclamar los números; si alguno fue tomado por otra orden, la
+ * marca `conflict` para resolución manual en el admin.
+ */
+export function markOrderPaid(
+  db: Db,
+  orderId: string,
+  mpPaymentId: string,
+  now: Date = new Date(),
+): Order | null {
+  const run = db.transaction((): Order | null => {
+    const order = getOrder(db, orderId);
+    if (!order) return null;
+    if (order.status === 'paid' || order.status === 'conflict') return order;
+
+    const claim = db.prepare(
+      `INSERT OR IGNORE INTO order_numbers (number, order_id) VALUES (?, ?)`,
+    );
+    for (const n of order.numbers) claim.run(n, orderId);
+
+    const owned = db
+      .prepare(`SELECT number FROM order_numbers WHERE order_id = ?`)
+      .all(orderId) as { number: number }[];
+    const hasAll = owned.length === order.numbers.length;
+
+    db.prepare(
+      `UPDATE orders SET status = ?, mp_payment_id = ?, paid_at = ?, expires_at = NULL WHERE id = ?`,
+    ).run(hasAll ? 'paid' : 'conflict', mpPaymentId, now.toISOString(), orderId);
+
+    return getOrder(db, orderId);
+  });
+  return run();
+}
+
+/** Cancela una orden no pagada y libera sus números. */
+export function cancelOrder(db: Db, orderId: string): Order | null {
+  const run = db.transaction((): Order | null => {
+    const order = getOrder(db, orderId);
+    if (!order) return null;
+    if (order.status === 'paid') throw new Error('No se puede cancelar una orden pagada');
+    db.prepare(`DELETE FROM order_numbers WHERE order_id = ?`).run(orderId);
+    db.prepare(`UPDATE orders SET status = 'cancelled' WHERE id = ?`).run(orderId);
+    return getOrder(db, orderId);
+  });
+  return run();
+}
+
+export function listOrders(db: Db, now: Date = new Date()): Order[] {
+  expireStaleOrders(db, now);
+  const rows = db
+    .prepare(`SELECT * FROM orders ORDER BY created_at DESC`)
+    .all() as OrderRow[];
+  return rows.map(rowToOrder);
+}

@@ -1,0 +1,51 @@
+import { z } from 'zod';
+
+const configSchema = z.object({
+  raffleName: z.string().min(1).default('Rifa Vero'),
+  totalNumbers: z.coerce.number().int().min(2).max(10_000).default(100),
+  pricePerNumberArs: z.coerce.number().positive().default(1000),
+  reservationMinutes: z.coerce.number().int().min(1).max(1440).default(15),
+  maxNumbersPerOrder: z.coerce.number().int().min(1).max(1000).default(20),
+  appBaseUrl: z.url().optional(),
+  adminKey: z.string().min(8).optional(),
+  mpAccessToken: z.string().min(1).optional(),
+  mpPublicKey: z.string().optional(),
+  mpWebhookSecret: z.string().optional(),
+  mpUserId: z.string().optional(),
+  databasePath: z.string().default('./data/rifa.db'),
+});
+
+export type AppConfig = z.infer<typeof configSchema>;
+
+let cached: AppConfig | null = null;
+
+export function getConfig(): AppConfig {
+  if (cached) return cached;
+  const parsed = configSchema.safeParse({
+    raffleName: process.env.RAFFLE_NAME,
+    totalNumbers: process.env.RAFFLE_TOTAL_NUMBERS,
+    pricePerNumberArs: process.env.RAFFLE_PRICE_PER_NUMBER,
+    reservationMinutes: process.env.RESERVATION_MINUTES,
+    maxNumbersPerOrder: process.env.MAX_NUMBERS_PER_ORDER,
+    appBaseUrl: process.env.APP_BASE_URL || undefined,
+    adminKey: process.env.ADMIN_KEY || undefined,
+    mpAccessToken: process.env.MP_ACCESS_TOKEN || undefined,
+    mpPublicKey: process.env.NEXT_PUBLIC_MP_PUBLIC_KEY || undefined,
+    mpWebhookSecret: process.env.MP_WEBHOOK_SECRET || undefined,
+    mpUserId: process.env.MP_USER_ID || undefined,
+    databasePath: process.env.DATABASE_PATH || undefined,
+  });
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Configuración inválida en .env — ${issues}`);
+  }
+  cached = parsed.data;
+  return cached;
+}
+
+/** Solo para tests: fuerza a releer las variables de entorno. */
+export function resetConfigCache(): void {
+  cached = null;
+}

@@ -1,0 +1,35 @@
+import { describe, expect, test } from 'vitest';
+import { isValidContact, isValidName } from '../validation';
+
+describe('isValidName', () => {
+  test('acepta nombres normales', () => {
+    expect(isValidName('Vero')).toBe(true);
+    expect(isValidName('  María López ')).toBe(true);
+  });
+
+  test('rechaza nombres demasiado cortos o largos', () => {
+    expect(isValidName('a')).toBe(false);
+    expect(isValidName(' ')).toBe(false);
+    expect(isValidName('x'.repeat(81))).toBe(false);
+  });
+});
+
+describe('isValidContact', () => {
+  test('acepta emails', () => {
+    expect(isValidContact('vero@example.com')).toBe(true);
+    expect(isValidContact('nombre.apellido@sub.dominio.ar')).toBe(true);
+  });
+
+  test('acepta teléfonos argentinos en varios formatos', () => {
+    expect(isValidContact('+54 9 11 1234-5678')).toBe(true);
+    expect(isValidContact('11 4567 8901')).toBe(true);
+    expect(isValidContact('(011) 4567-8901')).toBe(true);
+  });
+
+  test('rechaza valores que no son ni email ni teléfono', () => {
+    expect(isValidContact('hola')).toBe(false);
+    expect(isValidContact('a@b')).toBe(false);
+    expect(isValidContact('123')).toBe(false);
+    expect(isValidContact('')).toBe(false);
+  });
+});
