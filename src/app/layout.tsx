@@ -17,7 +17,7 @@ export function generateMetadata(): Metadata {
   const { raffleName, appBaseUrl } = getConfig();
   const title = `${raffleName} — Elegí tus números y participá`;
   const description =
-    "Elegí tus números de la suerte, pagá con Mercado Pago escaneando un QR y quedá registrado al instante. ¡Participá de la rifa!";
+    "Elegí tus números de la suerte, pagá escaneando un QR y quedá registrado al instante. ¡Participá de la rifa!";
 
   return {
     metadataBase: new URL(appBaseUrl || "http://localhost:3000"),

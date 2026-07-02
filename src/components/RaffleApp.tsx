@@ -156,7 +156,7 @@ export function RaffleApp({
             {raffleName}
           </h1>
           <p className="mt-3 text-lg text-slate-600">
-            Elegí tus números de la suerte y pagá al instante con Mercado Pago.
+            Elegí tus números de la suerte y pagá al instante con QR.
           </p>
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
