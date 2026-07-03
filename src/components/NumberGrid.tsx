@@ -5,6 +5,7 @@ import type { ClickModifiers } from '@/lib/selection';
 export type NumberStatus = 'available' | 'selected' | 'reserved' | 'sold';
 
 interface NumberGridProps {
+  startNumber: number;
   totalNumbers: number;
   sold: ReadonlySet<number>;
   reserved: ReadonlySet<number>;
@@ -24,6 +25,7 @@ const STATUS_CLASSES: Record<NumberStatus, string> = {
 };
 
 export function NumberGrid({
+  startNumber,
   totalNumbers,
   sold,
   reserved,
@@ -32,7 +34,7 @@ export function NumberGrid({
   onNumberClick,
 }: NumberGridProps) {
   const isDense = totalNumbers > 200;
-  const numbers = Array.from({ length: totalNumbers }, (_, i) => i + 1);
+  const numbers = Array.from({ length: totalNumbers }, (_, i) => startNumber + i);
 
   const statusOf = (n: number): NumberStatus => {
     if (selected.has(n)) return 'selected';

@@ -3,6 +3,8 @@ import { z } from 'zod';
 const configSchema = z.object({
   raffleName: z.string().min(1).default('Rifa Vero'),
   totalNumbers: z.coerce.number().int().min(2).max(10_000).default(100),
+  // Primer número de la rifa: el rango es [startNumber, startNumber + totalNumbers - 1].
+  startNumber: z.coerce.number().int().min(0).max(1_000_000).default(1),
   pricePerNumberArs: z.coerce.number().positive().default(1000),
   reservationMinutes: z.coerce.number().int().min(1).max(1440).default(15),
   maxNumbersPerOrder: z.coerce.number().int().min(1).max(1000).default(20),
@@ -32,6 +34,7 @@ export function getConfig(): AppConfig {
   const parsed = configSchema.safeParse({
     raffleName: process.env.RAFFLE_NAME,
     totalNumbers: process.env.RAFFLE_TOTAL_NUMBERS,
+    startNumber: process.env.RAFFLE_START_NUMBER,
     pricePerNumberArs: process.env.RAFFLE_PRICE_PER_NUMBER,
     reservationMinutes: process.env.RESERVATION_MINUTES,
     maxNumbersPerOrder: process.env.MAX_NUMBERS_PER_ORDER,

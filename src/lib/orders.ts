@@ -108,6 +108,7 @@ export interface CreateOrderInput {
   buyerContact: string;
   numbers: number[];
   unitPriceCents: number;
+  startNumber: number;
   totalNumbers: number;
   reservationMinutes: number;
   now?: Date;
@@ -118,7 +119,10 @@ export function createOrder(db: Db, input: CreateOrderInput): Order {
   const numbers = [...new Set(input.numbers)].sort((a, b) => a - b);
 
   if (numbers.length === 0) throw new Error('Debe seleccionar al menos un número');
-  const outOfRange = numbers.filter((n) => !Number.isInteger(n) || n < 1 || n > input.totalNumbers);
+  const lastNumber = input.startNumber + input.totalNumbers - 1;
+  const outOfRange = numbers.filter(
+    (n) => !Number.isInteger(n) || n < input.startNumber || n > lastNumber,
+  );
   if (outOfRange.length > 0) {
     throw new Error(`Números fuera de rango: ${outOfRange.join(', ')}`);
   }

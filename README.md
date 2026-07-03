@@ -8,7 +8,9 @@ deja nombre y contacto, escanea el QR y ve la confirmación del pago en vivo.
 
 ## Características
 
-- Grilla de números configurable (100, 1000 o los que quieras) vía `.env`.
+- Grilla de números configurable vía `.env`: cantidad (100, 1000 o los que
+  quieras) y número inicial (`RAFFLE_START_NUMBER`, ej. 200 → rango 200-299
+  con 100 números).
 - Selección múltiple estilo explorador: clic, `Shift`+clic (rango) y
   `Ctrl`+clic (de a uno). En celulares, cada toque agrega/quita.
 - Reserva temporal de números (15 min por defecto) mientras se paga.

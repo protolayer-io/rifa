@@ -9,6 +9,7 @@ export default function Home() {
   return (
     <RaffleApp
       raffleName={config.raffleName}
+      startNumber={config.startNumber}
       totalNumbers={config.totalNumbers}
       unitPriceCents={arsToCents(config.pricePerNumberArs)}
       reservationMinutes={config.reservationMinutes}

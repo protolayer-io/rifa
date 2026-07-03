@@ -24,7 +24,8 @@ const bodySchema = z.object({
     .min(5)
     .max(120)
     .refine(isValidContact, 'Ingresá un email o teléfono válido'),
-  numbers: z.array(z.number().int().min(1)).min(1).max(100),
+  // El rango real se valida en createOrder según startNumber/totalNumbers.
+  numbers: z.array(z.number().int().min(0)).min(1).max(100),
 });
 
 export async function POST(request: NextRequest) {
@@ -61,6 +62,7 @@ export async function POST(request: NextRequest) {
       buyerContact: parsed.data.contact,
       numbers: parsed.data.numbers,
       unitPriceCents: arsToCents(config.pricePerNumberArs),
+      startNumber: config.startNumber,
       totalNumbers: config.totalNumbers,
       reservationMinutes: config.reservationMinutes,
     });

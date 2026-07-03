@@ -12,6 +12,7 @@ export async function GET() {
     const grid = getGridState(getDb());
     return ok({
       raffleName: config.raffleName,
+      startNumber: config.startNumber,
       totalNumbers: config.totalNumbers,
       unitPriceCents: arsToCents(config.pricePerNumberArs),
       sold: grid.sold,

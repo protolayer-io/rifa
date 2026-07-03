@@ -101,6 +101,7 @@ prueba comprador/vendedor que provee MP.
 ```
 RAFFLE_NAME="Rifa Vero"
 RAFFLE_TOTAL_NUMBERS=100          # 100 o 1000 (o cualquier N ≥ 2)
+RAFFLE_START_NUMBER=1             # primer número; con 200 y TOTAL=100 → 200 a 299
 RAFFLE_PRICE_PER_NUMBER=1500      # precio por número en ARS
 RESERVATION_MINUTES=15            # cuánto se reservan los números sin pagar
 MAX_NUMBERS_PER_ORDER=20          # tope de números por compra

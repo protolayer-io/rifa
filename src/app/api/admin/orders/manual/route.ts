@@ -16,7 +16,8 @@ export const dynamic = 'force-dynamic';
 const bodySchema = z.object({
   name: z.string().trim().min(2, 'El nombre es muy corto').max(80),
   contact: z.string().trim().max(120).optional().default(''),
-  numbers: z.array(z.number().int().min(1)).min(1),
+  // El rango real se valida en createOrder según startNumber/totalNumbers.
+  numbers: z.array(z.number().int().min(0)).min(1),
 });
 
 /** Registra una venta manual (efectivo, transferencia): la orden nace pagada. */
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
       buyerContact: parsed.data.contact,
       numbers: parsed.data.numbers,
       unitPriceCents: arsToCents(config.pricePerNumberArs),
+      startNumber: config.startNumber,
       totalNumbers: config.totalNumbers,
       reservationMinutes: config.reservationMinutes,
     });

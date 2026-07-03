@@ -16,6 +16,7 @@ import { PaymentModal, type PendingOrder } from './PaymentModal';
 
 interface RaffleAppProps {
   raffleName: string;
+  startNumber: number;
   totalNumbers: number;
   unitPriceCents: number;
   reservationMinutes: number;
@@ -40,6 +41,7 @@ function getIsCoarsePointer(): boolean {
 
 export function RaffleApp({
   raffleName,
+  startNumber,
   totalNumbers,
   unitPriceCents,
   reservationMinutes,
@@ -60,8 +62,12 @@ export function RaffleApp({
   const selected = useMemo(() => new Set(selection.selected), [selection.selected]);
 
   const isSelectable = useCallback(
-    (n: number) => n >= 1 && n <= totalNumbers && !sold.has(n) && !reserved.has(n),
-    [totalNumbers, sold, reserved],
+    (n: number) =>
+      n >= startNumber &&
+      n <= startNumber + totalNumbers - 1 &&
+      !sold.has(n) &&
+      !reserved.has(n),
+    [startNumber, totalNumbers, sold, reserved],
   );
 
   const refreshGrid = useCallback(async () => {
@@ -241,6 +247,7 @@ export function RaffleApp({
 
           <div className="rounded-2xl bg-white/80 p-4 shadow-sm ring-1 ring-violet-100 backdrop-blur sm:p-6">
             <NumberGrid
+              startNumber={startNumber}
               totalNumbers={totalNumbers}
               sold={sold}
               reserved={reserved}

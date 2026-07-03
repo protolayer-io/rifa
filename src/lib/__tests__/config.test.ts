@@ -4,6 +4,7 @@ import { getConfig, resetConfigCache } from '../config';
 const CONFIG_ENV_KEYS = [
   'RAFFLE_NAME',
   'RAFFLE_TOTAL_NUMBERS',
+  'RAFFLE_START_NUMBER',
   'RAFFLE_PRICE_PER_NUMBER',
   'RESERVATION_MINUTES',
   'APP_BASE_URL',
@@ -38,6 +39,7 @@ describe('getConfig', () => {
     const config = getConfig();
     expect(config.raffleName).toBe('Rifa Vero');
     expect(config.totalNumbers).toBe(100);
+    expect(config.startNumber).toBe(1);
     expect(config.pricePerNumberArs).toBe(1000);
     expect(config.reservationMinutes).toBe(15);
     expect(config.databasePath).toBe('./data/rifa.db');
@@ -47,6 +49,7 @@ describe('getConfig', () => {
   test('parsea y convierte los valores del entorno', () => {
     process.env.RAFFLE_NAME = 'Rifa de Prueba';
     process.env.RAFFLE_TOTAL_NUMBERS = '1000';
+    process.env.RAFFLE_START_NUMBER = '200';
     process.env.RAFFLE_PRICE_PER_NUMBER = '2500.50';
     process.env.APP_BASE_URL = 'https://rifa.example.com';
     process.env.ADMIN_KEY = 'clave-super-secreta';
@@ -55,6 +58,7 @@ describe('getConfig', () => {
 
     expect(config.raffleName).toBe('Rifa de Prueba');
     expect(config.totalNumbers).toBe(1000);
+    expect(config.startNumber).toBe(200);
     expect(config.pricePerNumberArs).toBe(2500.5);
     expect(config.appBaseUrl).toBe('https://rifa.example.com');
     expect(config.adminKey).toBe('clave-super-secreta');
@@ -76,6 +80,11 @@ describe('getConfig', () => {
 
   test('lanza un error claro con configuración inválida', () => {
     process.env.RAFFLE_TOTAL_NUMBERS = '1';
+    expect(() => getConfig()).toThrow(/Configuración inválida/);
+  });
+
+  test('rechaza un RAFFLE_START_NUMBER negativo', () => {
+    process.env.RAFFLE_START_NUMBER = '-5';
     expect(() => getConfig()).toThrow(/Configuración inválida/);
   });
 

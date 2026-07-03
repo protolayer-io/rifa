@@ -13,6 +13,7 @@ export async function GET() {
     const config = getConfig();
     return ok({
       raffleName: config.raffleName,
+      startNumber: config.startNumber,
       totalNumbers: config.totalNumbers,
       pricePerNumberArs: config.pricePerNumberArs,
       hasMpAccessToken: Boolean(config.mpAccessToken),

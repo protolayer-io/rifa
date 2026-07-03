@@ -18,6 +18,7 @@ const BASE_INPUT = {
   buyerName: 'Vero',
   buyerContact: 'vero@example.com',
   unitPriceCents: 150000,
+  startNumber: 1,
   totalNumbers: 100,
   reservationMinutes: 15,
 };
@@ -53,6 +54,15 @@ describe('createOrder', () => {
   test('rechaza números fuera de rango', () => {
     expect(() => createOrder(db, { ...BASE_INPUT, numbers: [0] })).toThrow(/fuera de rango/);
     expect(() => createOrder(db, { ...BASE_INPUT, numbers: [101] })).toThrow(/fuera de rango/);
+  });
+
+  test('acepta y rechaza según el rango cuando la rifa no empieza en 1', () => {
+    const input = { ...BASE_INPUT, startNumber: 200, totalNumbers: 100 };
+    // El rango válido es [200, 299].
+    expect(() => createOrder(db, { ...input, numbers: [199] })).toThrow(/fuera de rango/);
+    expect(() => createOrder(db, { ...input, numbers: [300] })).toThrow(/fuera de rango/);
+    const order = createOrder(db, { ...input, numbers: [200, 299] });
+    expect(order.numbers).toEqual([200, 299]);
   });
 
   test('rechaza una selección vacía', () => {
