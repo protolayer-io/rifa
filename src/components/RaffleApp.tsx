@@ -194,7 +194,7 @@ export function RaffleApp({
             {[
               ['1', 'Elegí tus números', 'Tocá los números que quieras de la grilla.'],
               ['2', 'Dejanos tus datos', 'Tu nombre y un email o teléfono para contactarte.'],
-              ['3', 'Pagá con el QR', 'Escaneá el código de Mercado Pago y listo.'],
+              ['3', 'Pagá con el QR', 'Escaneá el código con la app de tu banco o billetera y listo.'],
             ].map(([step, title, detail]) => (
               <li key={step} className="flex items-start gap-3">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-pink-500 text-sm font-bold text-white">
@@ -260,8 +260,9 @@ export function RaffleApp({
 
         <footer className="mt-10 space-y-2 text-center text-xs text-slate-400">
           <p>
-            Los pagos se procesan de forma segura a través de Mercado Pago. La reserva de tus
-            números dura {reservationMinutes} minutos.
+            Podés pagar escaneando el QR con la app de tu banco, Mercado Pago o cualquier
+            billetera virtual. Los pagos se procesan de forma segura a través de Mercado
+            Pago. La reserva de tus números dura {reservationMinutes} minutos.
           </p>
           <p>
             Desarrollado por{' '}

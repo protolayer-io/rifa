@@ -97,7 +97,7 @@ export function PaymentModal({ order, onClose, onPaid }: PaymentModalProps) {
       className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Pago con Mercado Pago"
+      aria-label="Pago con QR"
     >
       <div className="animate-rise-in relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl sm:p-8">
         <button
@@ -115,7 +115,8 @@ export function PaymentModal({ order, onClose, onPaid }: PaymentModalProps) {
             <p className="text-sm text-slate-500">
               {order.qrData ? (
                 <>
-                  Escanealo con la app de <strong>Mercado Pago</strong> o la de tu banco.
+                  Escanealo con <strong>cualquier app que pague con QR</strong>: la de tu
+                  banco, Mercado Pago u otra billetera virtual.
                 </>
               ) : (
                 <>
