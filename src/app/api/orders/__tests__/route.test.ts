@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { resetConfigCache } from '@/lib/config';
 import { resetRateLimits } from '@/lib/rate-limit';
+import { saveDraw } from '@/lib/draw';
 import { saveRaffleSettings, setPublished } from '@/lib/settings';
 
 vi.mock('@/lib/mercadopago', () => ({
@@ -56,6 +57,21 @@ describe('POST /api/orders', () => {
 
     expect(res.status).toBe(503);
     expect((await res.json()).error).toMatch(/no está abierta/);
+  });
+
+  test('pasada la hora del sorteo (con pausa automática) responde 409', async () => {
+    saveDraw(dbModule.__holder.db, { drawAt: '2020-01-01T21:00', autoPause: true });
+
+    const res = await POST(orderRequest([1], 'a@example.com'));
+
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/sorteo/);
+  });
+
+  test('con la pausa automática desactivada se sigue vendiendo después de la hora', async () => {
+    saveDraw(dbModule.__holder.db, { drawAt: '2020-01-01T21:00', autoPause: false });
+
+    expect((await POST(orderRequest([1], 'a@example.com'))).status).toBe(201);
   });
 
   test('una IP no puede reservar toda la rifa con varias órdenes', async () => {

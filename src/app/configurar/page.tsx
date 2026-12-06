@@ -4,6 +4,7 @@ import { getAdminSession } from '@/lib/admin-session';
 import { getDb } from '@/lib/db';
 import { listImages } from '@/lib/images';
 import { getStory } from '@/lib/story';
+import { getDraw } from '@/lib/draw';
 import { getMpStatus } from '@/lib/mp-connection';
 import { parseMpOutcome } from '@/lib/mp-status';
 import { getRaffleSettings } from '@/lib/settings';
@@ -34,6 +35,7 @@ export default async function SetupPage({
       mpOutcome={parseMpOutcome(mp)}
       images={listImages(getDb())}
       story={getStory(getDb())}
+      draw={getDraw(getDb())}
     />
   );
 }

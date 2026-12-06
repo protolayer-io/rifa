@@ -26,6 +26,8 @@ import { ShareLinks } from './ShareLinks';
 import type { RaffleImage } from '@/lib/images-types';
 import type { RaffleStory } from '@/lib/story-types';
 import { RaffleStorySection } from './RaffleStorySection';
+import type { RaffleDraw } from '@/lib/draw-types';
+import { RaffleDrawInfo } from './RaffleDrawInfo';
 
 interface RaffleAppProps {
   raffleName: string;
@@ -36,6 +38,10 @@ interface RaffleAppProps {
   /** Fotos de la causa, en orden (la primera es la principal). */
   images?: RaffleImage[];
   story?: RaffleStory;
+  draw?: RaffleDraw;
+  /** Ventas cerradas por el sorteo (hora alcanzada o ganador cargado). */
+  isSalesClosed?: boolean;
+  isDrawToday?: boolean;
   startNumber: number;
   totalNumbers: number;
   unitPriceCents: number;
@@ -83,6 +89,9 @@ export function RaffleApp({
   shareUrl = null,
   images = [],
   story = { beneficiaryName: null, beneficiaryAge: null, beneficiaryLocation: null, story: null, highlight: null },
+  draw = { prize: null, drawAt: null, drawMethod: null, autoPause: true, winningNumber: null },
+  isSalesClosed = false,
+  isDrawToday = false,
   startNumber,
   totalNumbers,
   unitPriceCents,
@@ -275,6 +284,7 @@ export function RaffleApp({
           </div>
         </header>
 
+        <RaffleDrawInfo draw={draw} isSalesClosed={isSalesClosed} isDrawToday={isDrawToday} />
         <RaffleGallery images={images} raffleName={raffleName} />
         <RaffleStorySection story={story} />
 
@@ -295,7 +305,7 @@ export function RaffleApp({
         )}
 
         {/* Cómo participar */}
-        <section className="mt-10 rounded-2xl bg-white/80 p-6 shadow-sm ring-1 ring-violet-100 backdrop-blur">
+        <section hidden={isSalesClosed} className="mt-10 rounded-2xl bg-white/80 p-6 shadow-sm ring-1 ring-violet-100 backdrop-blur">
           <h2 className="text-sm font-bold uppercase tracking-wider text-violet-600">
             ¿Cómo participo?
           </h2>
@@ -362,7 +372,7 @@ export function RaffleApp({
               reserved={reserved}
               selected={selected}
               isTouch={isTouch}
-              onNumberClick={handleNumberClick}
+              onNumberClick={isSalesClosed ? () => {} : handleNumberClick}
             />
           </div>
         </section>

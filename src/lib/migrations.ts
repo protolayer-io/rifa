@@ -164,6 +164,23 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 9,
+    name: 'premio, fecha del sorteo y número ganador',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE raffle_draw (
+          id             INTEGER PRIMARY KEY CHECK (id = 1),
+          prize          TEXT,
+          draw_at        TEXT,
+          draw_method    TEXT,
+          auto_pause     INTEGER NOT NULL DEFAULT 1,
+          winning_number INTEGER,
+          updated_at     TEXT NOT NULL
+        );
+      `);
+    },
+  },
 ];
 
 export function latestVersion(migrations: Migration[] = MIGRATIONS): number {

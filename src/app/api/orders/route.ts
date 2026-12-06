@@ -12,6 +12,7 @@ import {
   NumbersUnavailableError,
   TooManyReservedError,
 } from '@/lib/orders';
+import { getDraw, isSalesClosedByDraw } from '@/lib/draw';
 import { getPublishedRaffle } from '@/lib/raffle';
 import { isRateLimited } from '@/lib/rate-limit';
 import { isValidContact, normalizeContact } from '@/lib/validation';
@@ -44,6 +45,9 @@ export async function POST(request: NextRequest) {
   const db = getDb();
   const raffle = getPublishedRaffle();
   if (!raffle) return fail('La rifa todavía no está abierta a la venta', 503);
+  if (isSalesClosedByDraw(getDraw(db))) {
+    return fail('Las ventas cerraron: ya es la hora del sorteo', 409);
+  }
 
   const ip = getClientIp(request.headers, config.trustedProxyHops);
   if (!ip && !warnedMissingIp) {

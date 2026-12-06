@@ -122,6 +122,17 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   await page.goto('/');
   await expect(page.getByRole('button', { name: /^Número 1\b/ })).toBeVisible();
 
+  // Panel: premio y fecha del sorteo → se ven en la página
+  await page.goto('/admin');
+  await page.getByLabel('Premio').fill('Una bicicleta');
+  await page.getByLabel('Fecha y hora del sorteo (hora de Argentina)').fill('2099-12-24T21:00');
+  await page.getByRole('button', { name: 'Guardar sorteo' }).click();
+  await expect(page.getByText('Sorteo guardado')).toBeVisible();
+  await page.goto('/');
+  const sorteo = page.getByRole('region', { name: 'Premio y sorteo' });
+  await expect(sorteo.getByText('Una bicicleta')).toBeVisible();
+  await expect(sorteo.getByText(/24 de diciembre de 2099.*21:00/)).toBeVisible();
+
   // Mercado Pago: muestra la cuenta conectada y el vencimiento del permiso
   await page.goto('/admin');
   await expect(page.getByText(/El permiso vence el/)).toBeVisible();
