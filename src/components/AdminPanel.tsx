@@ -68,7 +68,8 @@ export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }
       const json = await res.json();
       if (!json.ok) {
         setError(res.status === 401 ? 'Clave incorrecta' : json.error);
-        if (res.status === 401) {
+        // 429: demasiados intentos fallidos; se vuelve al login con el aviso.
+        if (res.status === 401 || res.status === 429) {
           sessionStorage.removeItem('rifa-admin-key');
           setSavedKey(null);
           setData(null);

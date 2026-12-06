@@ -24,8 +24,11 @@ deja nombre y contacto, escanea el QR y ve la confirmación del pago en vivo.
 - Confirmación en tiempo real: webhook firmado + polling de respaldo.
 - Panel `/admin` protegido con clave: ventas, recaudación, cancelaciones y
   registro de ventas manuales (efectivo/transferencia).
-- `GET /api/health` para diagnosticar la configuración del deploy sin exponer
-  secretos.
+- `GET /api/health`: público devuelve solo `{ status: "ok" }`; con
+  `Authorization: Bearer <ADMIN_KEY>` muestra el diagnóstico de la
+  configuración del deploy (sin exponer secretos) y el último error del QR.
+- Panel y API de admin con límite de 10 intentos fallidos cada 15 minutos por
+  IP.
 
 ## Puesta en marcha
 
@@ -57,7 +60,7 @@ bancos. Necesita una caja (POS) en tu cuenta, identificada por
 si no existe, o podés crearla a mano con `npm run setup:qr`. El user id de la
 cuenta se detecta automáticamente desde el access token. Si el QR interoperable
 falla, el sitio cae solo al QR con el link de Checkout Pro (podés ver el último
-error en `GET /api/health`).
+error en `GET /api/health` con la clave de admin).
 
 ## Comandos
 

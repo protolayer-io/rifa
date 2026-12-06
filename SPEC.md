@@ -46,7 +46,7 @@ Al crear una orden el backend genera **dos** medios de pago:
      **auto-crean** la primera vez que MP responde "Point of sale not found".
      También se pueden crear a mano con `npm run setup:qr`
      (`scripts/setup-mp-pos.mjs`).
-   - Si esta vía falla, el error queda expuesto en `GET /api/health`
+   - Si esta vía falla, el error queda visible en `GET /api/health` (con la clave de admin)
      (`lastQrError`) para diagnóstico, y el modal usa el fallback.
 2. **Preferencia de Checkout Pro** (fallback + botón de pago): se crea siempre
    (`POST /checkout/preferences` vía SDK) con:
@@ -165,7 +165,7 @@ order_numbers (
 | `POST /api/orders` | Body `{name, contact, numbers[]}`. Valida, reserva, crea QR interoperable + preferencia MP. Devuelve `{orderId, initPoint, qrData, totalAmountCents, numbers, expiresAt}` (`qrData` puede ser `null` si el QR interoperable falló) |
 | `GET /api/orders/{id}/status` | Estado de la orden (con verificación activa contra MP si sigue pendiente) |
 | `POST /api/webhooks/mercadopago` | Webhook de MP (firma validada). Siempre responde 200/201 rápido |
-| `GET /api/health` | Diagnóstico de deploy: qué variables llegaron al proceso (sin exponer valores), commit deployado y último error del QR interoperable |
+| `GET /api/health` | Público: `{ status: "ok" }`. Con `Authorization: Bearer <ADMIN_KEY>`: diagnóstico de deploy (qué variables llegaron al proceso, sin exponer valores), commit deployado y último error del QR interoperable |
 | `GET /api/admin/orders` | Lista completa de órdenes con números (header `Authorization: Bearer {ADMIN_KEY}`) |
 | `POST /api/admin/orders/{id}/cancel` | Cancela una orden pendiente/conflictiva y libera sus números (misma auth) |
 | `POST /api/admin/orders/manual` | Registra una venta manual (efectivo/transferencia): la orden nace pagada. Body `{name, contact?, numbers[]}` (misma auth) |
