@@ -1,0 +1,90 @@
+import type Database from 'better-sqlite3';
+
+export interface Migration {
+  version: number;
+  name: string;
+  up: (db: Database.Database) => void;
+}
+
+function hasColumn(db: Database.Database, table: string, column: string): boolean {
+  return (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some(
+    (c) => c.name === column,
+  );
+}
+
+/**
+ * Migraciones en orden. La versión aplicada se guarda en `PRAGMA user_version`.
+ * Nunca editar una migración ya publicada: agregar una nueva al final.
+ * Las primeras son idempotentes porque las bases existentes se crearon antes
+ * de este sistema (user_version = 0) con parte del esquema ya aplicado.
+ */
+export const MIGRATIONS: Migration[] = [
+  {
+    version: 1,
+    name: 'esquema inicial: orders y order_numbers',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS orders (
+          id               TEXT PRIMARY KEY,
+          buyer_name       TEXT NOT NULL,
+          buyer_contact    TEXT NOT NULL,
+          status           TEXT NOT NULL CHECK (status IN ('pending','paid','expired','cancelled','conflict')),
+          unit_price       INTEGER NOT NULL,
+          total_amount     INTEGER NOT NULL,
+          numbers_json     TEXT NOT NULL,
+          mp_preference_id TEXT,
+          mp_payment_id    TEXT,
+          created_at       TEXT NOT NULL,
+          expires_at       TEXT,
+          paid_at          TEXT
+        );
+        CREATE TABLE IF NOT EXISTS order_numbers (
+          number   INTEGER PRIMARY KEY,
+          order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+        CREATE INDEX IF NOT EXISTS idx_order_numbers_order ON order_numbers(order_id);
+      `);
+    },
+  },
+  {
+    version: 2,
+    name: 'IP y contacto normalizado del comprador (límites anti-abuso)',
+    up: (db) => {
+      if (!hasColumn(db, 'orders', 'client_ip')) {
+        db.exec(`ALTER TABLE orders ADD COLUMN client_ip TEXT`);
+      }
+      if (!hasColumn(db, 'orders', 'contact_key')) {
+        db.exec(`ALTER TABLE orders ADD COLUMN contact_key TEXT`);
+      }
+      db.exec(`CREATE INDEX IF NOT EXISTS idx_orders_pending_client
+               ON orders(status, client_ip, contact_key)`);
+    },
+  },
+];
+
+export function latestVersion(migrations: Migration[] = MIGRATIONS): number {
+  return migrations.at(-1)?.version ?? 0;
+}
+
+/** Aplica las migraciones pendientes, cada una en su transacción. Devuelve cuántas aplicó. */
+export function runMigrations(
+  db: Database.Database,
+  migrations: Migration[] = MIGRATIONS,
+): number {
+  const current = db.pragma('user_version', { simple: true }) as number;
+  const pending = migrations.filter((m) => m.version > current);
+  for (const migration of pending) {
+    const apply = db.transaction(() => {
+      migration.up(db);
+      db.pragma(`user_version = ${migration.version}`);
+    });
+    try {
+      apply();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`Falló la migración ${migration.version} (${migration.name}): ${reason}`);
+    }
+  }
+  return pending.length;
+}

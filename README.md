@@ -154,3 +154,46 @@ vendidos/reservados/recaudado y todas las órdenes con su comprador y contacto
 una orden pendiente para liberar sus números y **registrar ventas manuales**
 (efectivo o transferencia): elegís los números, cargás el nombre y quedan
 marcados como "Vendido" en la grilla.
+
+## Copias de seguridad
+
+Toda la rifa (órdenes, compradores y números vendidos) vive en un solo archivo
+SQLite (`DATABASE_PATH`). Hay dos copias de seguridad:
+
+- **Automática, todos los días:** el servidor guarda una copia en la carpeta
+  `backups/` junto a la base (en Railway, `/data/backups/`, dentro del
+  volumen) y conserva las últimas 7.
+- **Manual, desde el panel:** el botón **⬇ Descargar copia de seguridad** de
+  `/admin` baja una copia a tu computadora. Conviene hacerlo antes del sorteo
+  y antes de cualquier cambio grande: las copias automáticas viven en el mismo
+  volumen que la base, así que no te protegen si se borra el volumen.
+
+Las copias se hacen con la API de backup de SQLite, así que son consistentes
+aunque haya ventas en curso.
+
+### Restaurar una copia
+
+1. En Railway, detené el servicio (o poné la rifa en pausa avisando que no se
+   puede comprar por unos minutos).
+2. Subí el archivo de la copia al volumen y reemplazá la base. Por ejemplo,
+   con la CLI de Railway (`railway ssh`) o copiando desde `/data/backups/`:
+
+   ```bash
+   cp /data/backups/rifa-2026-12-06T03-00-00Z.db /data/rifa.db
+   rm -f /data/rifa.db-wal /data/rifa.db-shm
+   ```
+
+   Borrá los archivos `-wal` y `-shm` de la base anterior: si quedan, SQLite
+   intenta aplicarlos sobre la copia restaurada.
+3. Reiniciá el servicio. Al arrancar se aplican solas las migraciones que
+   falten, si la copia es de una versión anterior.
+
+## Desarrollo
+
+- **CI:** cada PR y cada push a `main` corren en GitHub Actions lint, tipos,
+  tests con cobertura (mínimo 80 % en `src/lib`) y build
+  (`.github/workflows/ci.yml`).
+- **Cambios en la base:** se agregan como una migración nueva al final de
+  `src/lib/migrations.ts`. La versión aplicada se guarda en
+  `PRAGMA user_version` y cada migración corre en su propia transacción.
+  Nunca edites una migración ya publicada.
