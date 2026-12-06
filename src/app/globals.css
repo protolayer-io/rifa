@@ -12,6 +12,27 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/*
+ * Tamaño base: todo (texto, botones, grilla, márgenes) está en rem, así que
+ * esto agranda la página entera. En porcentaje para respetar el tamaño que la
+ * persona eligió en su navegador. En celulares queda en 16px.
+ */
+html {
+  font-size: 100%;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 112.5%; /* 18px */
+  }
+}
+
+@media (min-width: 1440px) {
+  html {
+    font-size: 125%; /* 20px */
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
