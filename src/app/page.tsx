@@ -4,6 +4,7 @@ import { getConfig } from "@/lib/config";
 import { getDb } from "@/lib/db";
 import { listImages } from "@/lib/images";
 import { getStory } from "@/lib/story";
+import { getDraw, isDrawToday, isSalesClosedByDraw } from "@/lib/draw";
 import { parseOrderIdParam } from "@/lib/order-id";
 import { currentRaffleName, getPublishedRaffle } from "@/lib/raffle";
 
@@ -17,6 +18,7 @@ export default async function Home({
   const raffle = getPublishedRaffle();
   if (!raffle) return <RaffleComingSoon raffleName={currentRaffleName()} />;
   const { order } = await searchParams;
+  const draw = getDraw(getDb());
   return (
     <RaffleApp
       raffleName={raffle.raffleName}
@@ -24,6 +26,9 @@ export default async function Home({
       shareUrl={getConfig().appBaseUrl ?? null}
       images={listImages(getDb())}
       story={getStory(getDb())}
+      draw={draw}
+      isSalesClosed={isSalesClosedByDraw(draw)}
+      isDrawToday={isDrawToday(draw)}
       startNumber={raffle.startNumber}
       totalNumbers={raffle.totalNumbers}
       unitPriceCents={raffle.unitPriceCents}

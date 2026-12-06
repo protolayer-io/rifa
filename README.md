@@ -169,6 +169,11 @@ Ahí podés:
 - **Contar la historia:** para quién es la ayuda (nombre, edad, ciudad), qué
   pasó y una frase destacada. En el texto, una línea en blanco separa
   párrafos, `**así**` queda en negrita y con `- ` al principio armás una lista.
+- **Premio y sorteo:** qué se sortea, fecha y hora (de Argentina) y cómo se
+  sortea. Con "Cerrar las ventas solas a la hora del sorteo" activado, a esa
+  hora la página deja de vender. Después del sorteo cargás el **número
+  ganador**: la página lo anuncia y el panel te muestra quién lo compró y su
+  contacto, que nunca se publica.
 - **Descargar una copia de seguridad** con todas las ventas. Hacelo antes
   del sorteo.
 
