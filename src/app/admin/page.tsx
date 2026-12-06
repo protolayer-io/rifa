@@ -4,6 +4,7 @@ import { getAdminSession } from '@/lib/admin-session';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { listImages } from '@/lib/images';
+import { getStory } from '@/lib/story';
 import { getMpStatus } from '@/lib/mp-connection';
 import { parseMpOutcome } from '@/lib/mp-status';
 import { getRaffleSettings } from '@/lib/settings';
@@ -39,6 +40,7 @@ export default async function AdminPage({
       mpOutcome={parseMpOutcome(mp)}
       canChangePassword={session.userId !== null}
       images={listImages(getDb())}
+      story={getStory(getDb())}
     />
   );
 }

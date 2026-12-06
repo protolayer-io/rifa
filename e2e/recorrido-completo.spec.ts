@@ -93,6 +93,22 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   await expect(cover).toHaveAttribute('src', /^\/api\/images\/[0-9a-f-]{36}$/);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/api\/images\/[0-9a-f-]{36}\?v=og$/);
 
+  // Panel: cargar la historia → se ve en la página, con formato y sin interpretar HTML
+  await page.goto('/admin');
+  await page.getByLabel('Nombre de quien recibe la ayuda').fill('Ana');
+  await page.getByLabel('Edad').fill('67');
+  await page.getByLabel('Ciudad o país').fill('La Plata');
+  await page.getByLabel('La historia', { exact: true }).fill('Necesita **medicamentos**.\n\n- Estudios\n- <script>alert(1)</script>');
+  await page.getByLabel('Frase destacada').fill('Cada aporte suma');
+  await page.getByRole('button', { name: 'Guardar historia' }).click();
+  await expect(page.getByText('Historia guardada')).toBeVisible();
+  await page.goto('/');
+  const historia = page.getByRole('region', { name: 'La historia' });
+  await expect(historia.getByText('67 años · 📍 La Plata')).toBeVisible();
+  await expect(historia.locator('strong', { hasText: 'medicamentos' })).toBeVisible();
+  await expect(historia.getByRole('listitem').filter({ hasText: '<script>alert(1)</script>' })).toBeVisible();
+  await expect(historia.getByText('Cada aporte suma')).toBeVisible();
+
   // Pausar las ventas muestra "en preparación"; reanudarlas vuelve a abrirlas
   page.on('dialog', (dialog) => dialog.accept());
   await page.goto('/admin');

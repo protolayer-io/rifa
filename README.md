@@ -166,6 +166,9 @@ Ahí podés:
 - **Subir fotos de la causa** (hasta 4): la primera es la principal y es la que
   aparece al compartir el link. Elegí fotos que la persona esté de acuerdo en
   mostrar; el sitio les borra la ubicación y otros datos ocultos.
+- **Contar la historia:** para quién es la ayuda (nombre, edad, ciudad), qué
+  pasó y una frase destacada. En el texto, una línea en blanco separa
+  párrafos, `**así**` queda en negrita y con `- ` al principio armás una lista.
 - **Descargar una copia de seguridad** con todas las ventas. Hacelo antes
   del sorteo.
 
