@@ -21,7 +21,7 @@ const STATUS_BADGES: Record<OrderStatus, { label: string; className: string }> =
   conflict: { label: '⚠ Conflicto', className: 'bg-rose-100 text-rose-700' },
 };
 
-export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }) {
+export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: string }) {
   const [key, setKey] = useState('');
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [data, setData] = useState<AdminData | null>(null);

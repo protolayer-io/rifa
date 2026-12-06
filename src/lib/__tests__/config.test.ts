@@ -38,7 +38,7 @@ afterEach(() => {
 describe('getConfig', () => {
   test('aplica valores por defecto cuando el .env está vacío', () => {
     const config = getConfig();
-    expect(config.raffleName).toBe('Rifa Vero');
+    expect(config.raffleName).toBe('Rifa Solidaria');
     expect(config.totalNumbers).toBe(100);
     expect(config.startNumber).toBe(1);
     expect(config.pricePerNumberArs).toBe(1000);

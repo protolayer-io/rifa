@@ -22,9 +22,9 @@ function loadDotEnv() {
 loadDotEnv();
 
 const TOKEN = process.env.MP_ACCESS_TOKEN;
-const POS_EXTERNAL_ID = process.env.MP_POS_EXTERNAL_ID || 'RIFAVERO1';
+const POS_EXTERNAL_ID = process.env.MP_POS_EXTERNAL_ID || 'RIFASOLIDARIA1';
 const STORE_EXTERNAL_ID = `${POS_EXTERNAL_ID}STORE`;
-const NAME = process.env.RAFFLE_NAME || 'Rifa Vero';
+const NAME = process.env.RAFFLE_NAME || 'Rifa Solidaria';
 
 if (!TOKEN) {
   console.error('Falta MP_ACCESS_TOKEN en el entorno o .env');

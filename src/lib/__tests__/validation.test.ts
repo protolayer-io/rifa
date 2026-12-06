@@ -3,7 +3,7 @@ import { isValidContact, isValidName, normalizeContact } from '../validation';
 
 describe('isValidName', () => {
   test('acepta nombres normales', () => {
-    expect(isValidName('Vero')).toBe(true);
+    expect(isValidName('Ana')).toBe(true);
     expect(isValidName('  María López ')).toBe(true);
   });
 
@@ -16,7 +16,7 @@ describe('isValidName', () => {
 
 describe('isValidContact', () => {
   test('acepta emails', () => {
-    expect(isValidContact('vero@example.com')).toBe(true);
+    expect(isValidContact('ana@example.com')).toBe(true);
     expect(isValidContact('nombre.apellido@sub.dominio.ar')).toBe(true);
   });
 
@@ -42,7 +42,7 @@ describe('isValidContact', () => {
 
 describe('normalizeContact', () => {
   test('emails en minúscula y sin espacios', () => {
-    expect(normalizeContact('  Vero@Example.com ')).toBe('vero@example.com');
+    expect(normalizeContact('  Ana@Example.com ')).toBe('ana@example.com');
   });
 
   test('teléfonos: solo dígitos, así distintos formatos cuentan como el mismo', () => {
