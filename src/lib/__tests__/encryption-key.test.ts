@@ -28,6 +28,12 @@ describe('resolveEncryptionKey', () => {
     expect(statSync(file).mode & 0o777).toBe(0o600);
   });
 
+  test('crea la carpeta de la base si todavía no existe', () => {
+    const dir = join(mkdtempSync(join(tmpdir(), 'rifa-key-')), 'data', 'nueva');
+    const key = resolveEncryptionKey(undefined, join(dir, 'rifa.db'));
+    expect(readFileSync(join(dir, ENCRYPTION_KEY_FILE), 'utf8').trim()).toBe(key);
+  });
+
   test('lee una clave que ya estaba en el archivo', () => {
     const dir = mkdtempSync(join(tmpdir(), 'rifa-key-'));
     writeFileSync(join(dir, ENCRYPTION_KEY_FILE), 'clave-existente-0123456789abcdef0123\n');

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 /** Archivo con la clave generada, junto a la base (en Railway, dentro del volumen). */
@@ -22,6 +22,7 @@ function readKey(file: string): string | null {
 function createKeyFile(file: string): string {
   const key = randomBytes(32).toString('base64');
   try {
+    mkdirSync(dirname(file), { recursive: true });
     // `wx`: si otro proceso la creó primero, se usa la suya.
     writeFileSync(file, `${key}\n`, { mode: 0o600, flag: 'wx' });
     return key;
