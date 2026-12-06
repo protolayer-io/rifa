@@ -51,4 +51,48 @@ test.describe.serial('asistente de configuración', () => {
     await expect(page).toHaveURL(/\/configurar$/);
     await expect(page.getByText('Paso 2 de 4')).toBeVisible();
   });
+
+  test('paso 2: el número final se calcula en vivo y los datos quedan guardados', async ({
+    page,
+  }) => {
+    await page.goto('/admin/login');
+    await page.getByLabel('Email').fill(EMAIL);
+    await page.getByLabel('Contraseña').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page.getByText('Paso 2 de 4')).toBeVisible();
+
+    await page.getByLabel('Nombre de la rifa').fill('Rifa del Comedor');
+    await page.getByLabel('¿Para qué es? (opcional)').fill('Para el techo del comedor');
+    await page.getByLabel('Valor de cada número').fill('1.500');
+    await page.getByLabel('Cantidad de números').fill('100');
+    await page.getByLabel('Número inicial').fill('200');
+
+    const preview = page.getByTestId('settings-preview');
+    await expect(preview).toContainText('Tus números van del 200 al 299');
+    await expect(preview).toContainText('Recaudación máxima si se venden todos');
+    await expect(preview).toContainText('150.000');
+
+    await page.getByRole('button', { name: 'Guardar y seguir' }).click();
+    await expect(page.getByText('Paso 3 de 4')).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByText('Paso 3 de 4')).toBeVisible();
+    await page.getByRole('button', { name: 'Atrás' }).click();
+    await expect(page.getByLabel('Nombre de la rifa')).toHaveValue('Rifa del Comedor');
+    await expect(page.getByLabel('Número inicial')).toHaveValue('200');
+    await expect(page.getByLabel('Valor de cada número')).toHaveValue('1500');
+  });
+
+  test('paso 2: un dato inválido muestra el error junto al campo', async ({ page }) => {
+    await page.goto('/admin/login');
+    await page.getByLabel('Email').fill(EMAIL);
+    await page.getByLabel('Contraseña').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await page.getByRole('button', { name: 'Atrás' }).click();
+
+    await page.getByLabel('Cantidad de números').fill('1');
+    await page.getByLabel('Cantidad de números').blur();
+
+    await expect(page.getByText('La cantidad de números tiene que ser al menos 2')).toBeVisible();
+  });
 });
