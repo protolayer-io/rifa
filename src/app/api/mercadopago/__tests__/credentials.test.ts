@@ -36,6 +36,8 @@ beforeEach(async () => {
   }
   process.env.APP_BASE_URL = BASE;
   process.env.MP_API_BASE_URL = 'https://api.mp';
+  // Base en memoria: la clave generada no se escribe en ./data del repo.
+  process.env.DATABASE_PATH = ':memory:';
   resetConfigCache();
   resetRateLimits();
   dbModule.__holder.db = dbModule.createDb(':memory:');
@@ -43,7 +45,10 @@ beforeEach(async () => {
   session = createSession(dbModule.__holder.db, user.id);
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  delete process.env.DATABASE_PATH;
+});
 
 function stubProfile(status: number, body: object) {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })));
@@ -67,6 +72,13 @@ describe('POST /api/mercadopago/credentials', () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(/APP_USR-/);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  test('Mercado Pago caído → 502 con mensaje para reintentar', async () => {
+    stubProfile(503, { message: 'unavailable' });
+    const res = await POST(post({ accessToken: TOKEN }));
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toMatch(/intentá de nuevo/);
   });
 
   test('credencial rechazada por Mercado Pago → 422', async () => {
