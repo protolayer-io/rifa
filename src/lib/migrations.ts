@@ -131,6 +131,22 @@ export const MIGRATIONS: Migration[] = [
       db.exec(`ALTER TABLE mp_accounts ADD COLUMN source TEXT NOT NULL DEFAULT 'oauth';`);
     },
   },
+  {
+    version: 7,
+    name: 'fotos de la causa',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE raffle_images (
+          id         TEXT PRIMARY KEY,
+          position   INTEGER NOT NULL,
+          alt        TEXT NOT NULL DEFAULT '',
+          width      INTEGER NOT NULL,
+          height     INTEGER NOT NULL,
+          created_at TEXT NOT NULL
+        );
+      `);
+    },
+  },
 ];
 
 export function latestVersion(migrations: Migration[] = MIGRATIONS): number {

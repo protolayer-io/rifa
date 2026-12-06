@@ -7,6 +7,8 @@ import { MANUAL_PAYMENT_ID, type Order, type OrderStatus } from '@/lib/orders';
 import { parseNumbersInput } from '@/lib/parse-numbers';
 import type { MpOutcome, MpStatus } from '@/lib/mp-status';
 import type { RaffleSettings } from '@/lib/settings';
+import type { RaffleImage } from '@/lib/images-types';
+import { ImagesSection } from './admin/ImagesSection';
 import { MercadoPagoSection } from './admin/MercadoPagoSection';
 import { PasswordSection } from './admin/PasswordSection';
 import { RaffleSettingsSection } from './admin/RaffleSettingsSection';
@@ -38,6 +40,7 @@ interface AdminPanelProps {
   mpOutcome?: MpOutcome;
   /** False si entró el dueño con ADMIN_KEY (no hay contraseña que cambiar). */
   canChangePassword?: boolean;
+  images?: RaffleImage[];
 }
 
 export function AdminPanel({
@@ -48,6 +51,7 @@ export function AdminPanel({
   mpStatus = { kind: 'not_connected', missingVariables: [], oauthAvailable: false },
   mpOutcome = null,
   canChangePassword = false,
+  images = [],
 }: AdminPanelProps) {
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -383,7 +387,10 @@ export function AdminPanel({
         )}
 
         <div className="mt-10 grid gap-6 lg:grid-cols-2">
-          <RaffleSettingsSection settings={settings} />
+          <div className="space-y-6">
+            <RaffleSettingsSection settings={settings} />
+            <ImagesSection images={images} />
+          </div>
           <div className="space-y-6">
             <MercadoPagoSection status={mpStatus} outcome={mpOutcome} />
             {canChangePassword && <PasswordSection />}

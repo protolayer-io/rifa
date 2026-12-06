@@ -1,6 +1,8 @@
 import { RaffleApp } from "@/components/RaffleApp";
 import { RaffleComingSoon } from "@/components/RaffleComingSoon";
 import { getConfig } from "@/lib/config";
+import { getDb } from "@/lib/db";
+import { listImages } from "@/lib/images";
 import { parseOrderIdParam } from "@/lib/order-id";
 import { currentRaffleName, getPublishedRaffle } from "@/lib/raffle";
 
@@ -19,6 +21,7 @@ export default async function Home({
       raffleName={raffle.raffleName}
       raffleDescription={raffle.raffleDescription}
       shareUrl={getConfig().appBaseUrl ?? null}
+      images={listImages(getDb())}
       startNumber={raffle.startNumber}
       totalNumbers={raffle.totalNumbers}
       unitPriceCents={raffle.unitPriceCents}

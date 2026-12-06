@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { SetupWizard } from '@/components/setup/SetupWizard';
 import { getAdminSession } from '@/lib/admin-session';
 import { getDb } from '@/lib/db';
+import { listImages } from '@/lib/images';
 import { getMpStatus } from '@/lib/mp-connection';
 import { parseMpOutcome } from '@/lib/mp-status';
 import { getRaffleSettings } from '@/lib/settings';
@@ -30,6 +31,7 @@ export default async function SetupPage({
       settings={getRaffleSettings(getDb())}
       mpStatus={getMpStatus()}
       mpOutcome={parseMpOutcome(mp)}
+      images={listImages(getDb())}
     />
   );
 }
