@@ -11,7 +11,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/lib/**/*.ts'],
-      exclude: ['src/lib/db.ts', 'src/lib/mercadopago.ts', 'src/lib/api.ts', 'src/lib/reconciler.ts'],
+      exclude: ['src/lib/db.ts', 'src/lib/mercadopago.ts', 'src/lib/api.ts'],
       thresholds: { lines: 80, functions: 80, branches: 80 },
     },
   },
