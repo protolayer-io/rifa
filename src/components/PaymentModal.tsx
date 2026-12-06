@@ -1,7 +1,7 @@
 'use client';
 
 import QRCode from 'qrcode';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { formatArs } from '@/lib/money';
 import {
   modalStatusFromApi,
@@ -18,6 +18,8 @@ interface PaymentModalProps {
   onClose: () => void;
   /** Se llama cada vez que cambia el estado (para refrescar la grilla, etc.). */
   onStatusChange: (status: ModalStatus) => void;
+  /** Botones para compartir la rifa, en la pantalla de pago recibido. */
+  share?: ReactNode;
 }
 
 function secondsUntil(iso: string | null): number {
@@ -35,7 +37,7 @@ function numbersLabel(numbers: number[]): string {
   return numbers.length === 1 ? `Número ${numbers[0]}` : `Números ${numbers.join(', ')}`;
 }
 
-export function PaymentModal({ order, onClose, onStatusChange }: PaymentModalProps) {
+export function PaymentModal({ order, onClose, onStatusChange, share }: PaymentModalProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [status, setStatus] = useState<ModalStatus>('waiting');
   const [secondsLeft, setSecondsLeft] = useState(() => secondsUntil(order.expiresAt));
@@ -212,6 +214,14 @@ export function PaymentModal({ order, onClose, onStatusChange }: PaymentModalPro
               )}
             </p>
             <p className="text-sm text-slate-500">¡Muchísima suerte en el sorteo! 🍀</p>
+            {share && (
+              <div className="w-full rounded-2xl bg-violet-50 p-4">
+                <p className="mb-3 text-sm font-medium text-slate-700">
+                  ¿Querés ayudar un poco más? Compartí la rifa 💜
+                </p>
+                {share}
+              </div>
+            )}
             <button
               type="button"
               onClick={onClose}

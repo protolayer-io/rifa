@@ -61,6 +61,16 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   await expect(page.getByRole('heading', { name: 'Rifa del Comedor E2E' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Número 50/ })).toBeVisible();
 
+  // Cualquiera puede compartir la rifa desde la página pública
+  await expect(page.getByRole('heading', { name: 'Compartí la rifa' })).toBeVisible();
+  const whatsapp = page.getByRole('link', { name: 'Compartir por WhatsApp' });
+  await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=/);
+  const message = decodeURIComponent(
+    new URL((await whatsapp.getAttribute('href')) ?? '').searchParams.get('text') ?? '',
+  );
+  expect(message).toContain('Rifa del Comedor E2E');
+  expect(message).toContain('http://localhost:3101');
+
   // Panel: editar el precio se refleja en la página sin redeploy
   await page.goto('/admin');
   await page.getByLabel('Valor de cada número').fill('2.500');

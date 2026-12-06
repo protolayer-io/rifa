@@ -219,6 +219,7 @@ export function AdminPanel({
             isPublished={Boolean(settings?.publishedAt)}
             raffleName={raffleName}
             shareUrl={shareUrl}
+            description={settings?.raffleDescription ?? null}
           />
         </div>
 
