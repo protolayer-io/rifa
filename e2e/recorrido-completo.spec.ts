@@ -162,6 +162,15 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   await expect(otras.getByText('0414-1234567')).toBeVisible();
   await expect(otras.getByRole('button', { name: 'Copiar Teléfono' })).toBeVisible();
 
+  // Panel: meta de recaudación → la página muestra "Llevamos $0 de $100.000"
+  await page.goto('/admin');
+  await page.getByLabel('Meta de recaudación en pesos (opcional)').fill('100000');
+  await page.getByRole('button', { name: 'Guardar meta' }).click();
+  await expect(page.getByText('Meta guardada')).toBeVisible();
+  await page.goto('/');
+  const meta = page.getByRole('region', { name: 'Meta de recaudación' });
+  await expect(meta).toContainText(/Llevamos\s*\$\s*0 de \$\s*100\.000/);
+
   // Reserva por transferencia: activar → reservar → confirmar en el panel → vendido
   await page.goto('/admin');
   await page.getByLabel(/Reservar números pagando por transferencia/).check();
@@ -185,6 +194,9 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   await expect(fila.getByText('Pagada (manual)')).toBeVisible();
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Número 12, vendido' })).toBeVisible();
+  // La venta confirmada mueve la meta (precio $2.500)
+  await expect(meta).toContainText(/Llevamos\s*\$\s*2\.500 de \$\s*100\.000/);
+  await expect(meta.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
 
   // Donaciones: la sección valida el monto; el panel puede ocultarla
   await page.goto('/');

@@ -7,6 +7,8 @@ import { ImagesManager } from '../ImagesManager';
 import { StoryForm } from '../StoryForm';
 import type { RaffleDraw } from '@/lib/draw-types';
 import { DrawForm } from '../DrawForm';
+import type { FundraisingGoal } from '@/lib/goal-types';
+import { GoalForm } from '../GoalForm';
 import { RaffleSettingsForm } from '../RaffleSettingsForm';
 
 interface RaffleStepProps {
@@ -14,12 +16,13 @@ interface RaffleStepProps {
   images: RaffleImage[];
   story: RaffleStory;
   draw: RaffleDraw;
+  goal: FundraisingGoal;
   onBack: () => void;
   onDone: () => void;
 }
 
 /** Paso 2: datos de la rifa, con el número final calculado en vivo. */
-export function RaffleStep({ settings, images, story, draw, onBack, onDone }: RaffleStepProps) {
+export function RaffleStep({ settings, images, story, draw, goal, onBack, onDone }: RaffleStepProps) {
   return (
     <div className="space-y-4">
       <div>
@@ -47,6 +50,12 @@ export function RaffleStep({ settings, images, story, draw, onBack, onDone }: Ra
         <summary className="cursor-pointer font-medium text-slate-700">🎁 Premio y fecha del sorteo (opcional)</summary>
         <div className="mt-3">
           <DrawForm initial={draw} />
+        </div>
+      </details>
+      <details className="rounded-2xl border border-slate-200 p-4" open={goal.goalCents !== null}>
+        <summary className="cursor-pointer font-medium text-slate-700">🎯 Meta de recaudación (opcional)</summary>
+        <div className="mt-3">
+          <GoalForm initial={goal} />
         </div>
       </details>
       <RaffleSettingsForm

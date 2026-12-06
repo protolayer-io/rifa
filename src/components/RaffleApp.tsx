@@ -34,6 +34,8 @@ import { TransferModal, type TransferOrder } from './TransferModal';
 import type { RaffleUpdate } from '@/lib/updates-types';
 import { RaffleUpdates } from './RaffleUpdates';
 import { DonationSection } from './DonationSection';
+import type { FundraisingGoal } from '@/lib/goal-types';
+import { GoalProgress } from './GoalProgress';
 
 interface RaffleAppProps {
   raffleName: string;
@@ -56,6 +58,9 @@ interface RaffleAppProps {
   updates?: RaffleUpdate[];
   /** Mostrar "Doná lo que quieras". */
   isDonationEnabled?: boolean;
+  goal?: FundraisingGoal;
+  /** Lo recaudado (pagadas, manuales y donaciones) para la meta. */
+  raisedCents?: number;
   startNumber: number;
   totalNumbers: number;
   unitPriceCents: number;
@@ -110,6 +115,8 @@ export function RaffleApp({
   isTransferEnabled = false,
   updates = [],
   isDonationEnabled = false,
+  goal = { goalCents: null, showAmount: true },
+  raisedCents = 0,
   startNumber,
   totalNumbers,
   unitPriceCents,
@@ -318,6 +325,8 @@ export function RaffleApp({
             <p className="mt-1.5 text-xs text-slate-400">{soldPercent}% vendido</p>
           </div>
         </header>
+
+        <GoalProgress goal={goal} raisedCents={raisedCents} />
 
         <RaffleDrawInfo draw={draw} isSalesClosed={isSalesClosed} isDrawToday={isDrawToday} />
         <RaffleGallery images={images} raffleName={raffleName} />
