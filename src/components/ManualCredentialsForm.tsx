@@ -48,15 +48,24 @@ export function ManualCredentialsForm({ submitLabel = 'Guardar y verificar' }: {
           e iniciá sesión con la cuenta donde querés <strong>recibir la plata</strong>.
         </li>
         <li>
-          Tocá <strong>Crear aplicación</strong>. Poné un nombre (por ejemplo &quot;Rifa&quot;) y
-          elegí <strong>Pagos online</strong> y <strong>Checkout Pro</strong>.
+          Tocá <strong>Crear aplicación</strong> y elegí <strong>Checkout Pro</strong>. En{' '}
+          <strong>Otros datos</strong> dejá el tipo de API <strong>API de Orders</strong>, poné un
+          nombre (por ejemplo &quot;Rifa&quot;), aceptá los términos y tocá{' '}
+          <strong>Crear aplicación</strong>.
         </li>
         <li>
-          En la aplicación, entrá a <strong>Credenciales de producción</strong>. Si te pide
-          activarlas, completá el rubro y el sitio web (podés poner el link de tu rifa).
+          Arriba, tocá <strong>Producción</strong>. ⚠️ No uses las credenciales de{' '}
+          <strong>Prueba</strong>: también empiezan con <code>APP_USR-</code>, pero con ellas no
+          entra plata de verdad.
         </li>
         <li>
-          Copiá el <strong>Access Token</strong> (empieza con <code>APP_USR-</code>) y pegalo acá.
+          La primera vez te pide <strong>activar el ambiente de producción</strong>: elegí tu
+          sector, poné como sitio web el link de tu rifa, aceptá los términos y tocá{' '}
+          <strong>Activar</strong>.
+        </li>
+        <li>
+          En <strong>Credenciales de producción</strong>, copiá el <strong>Access Token</strong>{' '}
+          (con el botón de copiar) y pegalo acá.
         </li>
       </ol>
       <label className="block">

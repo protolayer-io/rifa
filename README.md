@@ -98,12 +98,19 @@ mismos pasos):
 
 1. Entrá a [Mercado Pago Developers](https://www.mercadopago.com.ar/developers/panel/app)
    con la cuenta donde querés recibir la plata.
-2. Tocá **Crear aplicación**, poné un nombre (por ejemplo "Rifa") y elegí
-   **Pagos online** y **Checkout Pro**.
-3. Entrá a **Credenciales de producción**. Si te pide activarlas, completá el
-   rubro y el sitio web (podés poner el link de tu rifa).
-4. Copiá el **Access Token** (empieza con `APP_USR-`), pegalo en el sitio y
-   tocá **Guardar y verificar**. El sitio lo prueba con Mercado Pago, te
+2. Tocá **Crear aplicación** y elegí **Checkout Pro**. En **Otros datos**
+   dejá el tipo de API en **API de Orders** (la otra opción, "API de
+   Preferences", va a ser descontinuada), poné un nombre (por ejemplo "Rifa"),
+   aceptá los términos y tocá **Crear aplicación**.
+3. Mercado Pago te deja en el ambiente de **Prueba**. Arriba, tocá
+   **Producción**.
+   > ⚠️ No uses las credenciales de Prueba: también empiezan con `APP_USR-`,
+   > pero con ellas no entra plata de verdad.
+4. La primera vez te pide **Activar ambiente de producción**: elegí tu sector
+   de actuación, poné como sitio web el link de tu rifa, aceptá los términos y
+   tocá **Activar**.
+5. En **Credenciales de producción**, copiá el **Access Token** (con el botón
+   de copiar), pegalo en el sitio y tocá **Guardar y verificar**. El sitio lo prueba con Mercado Pago, te
    muestra tu cuenta y pasa al último paso.
 
 > 🔑 El Access Token es una clave privada: no se la pases a nadie. El sitio la
