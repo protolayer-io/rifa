@@ -1,16 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import type { AdminStats } from '@/lib/admin-stats';
 import { formatArs } from '@/lib/money';
 import { MANUAL_PAYMENT_ID, type Order, type OrderStatus } from '@/lib/orders';
-
-interface AdminStats {
-  totalNumbers: number;
-  sold: number;
-  reserved: number;
-  available: number;
-  revenueCents: number;
-}
+import { parseNumbersInput } from '@/lib/parse-numbers';
 
 interface AdminData {
   stats: AdminStats;
@@ -18,21 +12,6 @@ interface AdminData {
 }
 
 const REFRESH_MS = 10_000;
-
-/** Parsea "3, 15, 20-25" → [3, 15, 20, 21, 22, 23, 24, 25]. */
-function parseNumbersInput(input: string): number[] {
-  const numbers = new Set<number>();
-  for (const part of input.split(/[,\s]+/).filter(Boolean)) {
-    const range = part.match(/^(\d+)-(\d+)$/);
-    if (range) {
-      const [from, to] = [Number(range[1]), Number(range[2])].sort((a, b) => a - b);
-      for (let i = from; i <= to && i - from < 1000; i++) numbers.add(i);
-    } else if (/^\d+$/.test(part)) {
-      numbers.add(Number(part));
-    }
-  }
-  return [...numbers].sort((a, b) => a - b);
-}
 
 const STATUS_BADGES: Record<OrderStatus, { label: string; className: string }> = {
   paid: { label: 'Pagada', className: 'bg-emerald-100 text-emerald-700' },
@@ -47,6 +26,8 @@ export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Separado de `error`: el refresco periódico lo limpia y este no debe perderse.
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const [manualNumbers, setManualNumbers] = useState('');
   const [manualName, setManualName] = useState('');
   const [manualContact, setManualContact] = useState('');
@@ -101,7 +82,11 @@ export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }
 
   const handleManualSale = async () => {
     if (!savedKey || isSavingManual) return;
-    const numbers = parseNumbersInput(manualNumbers);
+    const { numbers, invalid } = parseNumbersInput(manualNumbers);
+    if (invalid.length > 0) {
+      setManualStatus({ ok: false, text: `No entendí: ${invalid.join(', ')}` });
+      return;
+    }
     if (numbers.length === 0) {
       setManualStatus({ ok: false, text: 'Ingresá al menos un número (ej: 3, 15, 20-25)' });
       return;
@@ -148,10 +133,16 @@ export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }
   const handleCancel = async (orderId: string) => {
     if (!savedKey) return;
     if (!confirm('¿Cancelar esta orden y liberar sus números?')) return;
-    await fetch(`/api/admin/orders/${orderId}/cancel`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${savedKey}` },
-    });
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}/cancel`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${savedKey}` },
+      });
+      const json = await res.json();
+      setCancelError(json.ok ? null : (json.error ?? 'No se pudo cancelar la orden'));
+    } catch {
+      setCancelError('Error de conexión: no se pudo cancelar la orden');
+    }
     load(savedKey);
   };
 
@@ -204,12 +195,15 @@ export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }
 
         {data && (
           <>
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
               {[
                 ['Vendidos', `${data.stats.sold} / ${data.stats.totalNumbers}`],
                 ['Reservados', String(data.stats.reserved)],
                 ['Disponibles', String(data.stats.available)],
                 ['Recaudado', formatArs(data.stats.revenueCents)],
+                ...(data.stats.conflictCents > 0
+                  ? [['⚠ Cobrado en conflicto', formatArs(data.stats.conflictCents)]]
+                  : []),
               ].map(([label, value]) => (
                 <div
                   key={label}
@@ -277,6 +271,12 @@ export function AdminPanel({ raffleName = 'Rifa Vero' }: { raffleName?: string }
                 </p>
               )}
             </div>
+
+            {cancelError && (
+              <p className="mt-6 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">
+                {cancelError}
+              </p>
+            )}
 
             <div className="mt-6 overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-violet-100">
               <table className="w-full min-w-[720px] text-left text-sm">

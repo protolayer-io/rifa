@@ -25,7 +25,11 @@ const bodySchema = z.object({
     .max(120)
     .refine(isValidContact, 'Ingresá un email o teléfono válido'),
   // El rango real se valida en createOrder según startNumber/totalNumbers.
-  numbers: z.array(z.number().int().min(0)).min(1).max(100),
+  // El tope real es MAX_NUMBERS_PER_ORDER (se valida abajo); 1000 es su máximo posible.
+  numbers: z
+    .array(z.number().int().min(0))
+    .min(1, 'Elegí al menos un número')
+    .max(1000, 'Demasiados números en una sola compra'),
 });
 
 export async function POST(request: NextRequest) {

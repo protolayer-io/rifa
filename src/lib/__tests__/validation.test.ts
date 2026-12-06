@@ -32,4 +32,10 @@ describe('isValidContact', () => {
     expect(isValidContact('123')).toBe(false);
     expect(isValidContact('')).toBe(false);
   });
+
+  test('rechaza "teléfonos" sin suficientes dígitos', () => {
+    expect(isValidContact('------')).toBe(false);
+    expect(isValidContact('(    )')).toBe(false);
+    expect(isValidContact('(1)-(2)-(3)')).toBe(false);
+  });
 });
