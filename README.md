@@ -174,6 +174,11 @@ Ahí podés:
   hora la página deja de vender. Después del sorteo cargás el **número
   ganador**: la página lo anuncia y el panel te muestra quién lo compró y su
   contacto, que nunca se publica.
+- **Otras formas de ayudar:** datos para que te ayuden desde otros países o
+  sin Mercado Pago (alias o CBU/CVU, transferencia bancaria, Pago Móvil,
+  Zelle, PayPal u otro). La página los muestra agrupados por país, con un
+  botón para copiar cada dato. Se publica todo lo que cargues: evitá
+  documentos de identidad o datos que no hagan falta para transferir.
 - **Descargar una copia de seguridad** con todas las ventas. Hacelo antes
   del sorteo.
 

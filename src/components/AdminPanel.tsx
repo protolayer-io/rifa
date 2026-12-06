@@ -13,6 +13,8 @@ import { ImagesSection } from './admin/ImagesSection';
 import { StorySection } from './admin/StorySection';
 import type { RaffleDraw } from '@/lib/draw-types';
 import { DrawSection } from './admin/DrawSection';
+import type { PaymentMethod } from '@/lib/payment-methods-types';
+import { PaymentMethodsSection } from './admin/PaymentMethodsSection';
 
 type Winner = { number: number; buyerName: string; buyerContact: string };
 import { MercadoPagoSection } from './admin/MercadoPagoSection';
@@ -50,6 +52,7 @@ interface AdminPanelProps {
   story?: RaffleStory;
   draw?: RaffleDraw;
   winner?: Winner | null;
+  paymentMethods?: PaymentMethod[];
 }
 
 export function AdminPanel({
@@ -64,6 +67,7 @@ export function AdminPanel({
   story = { beneficiaryName: null, beneficiaryAge: null, beneficiaryLocation: null, story: null, highlight: null },
   draw = { prize: null, drawAt: null, drawMethod: null, autoPause: true, winningNumber: null },
   winner = null,
+  paymentMethods = [],
 }: AdminPanelProps) {
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -404,6 +408,7 @@ export function AdminPanel({
             <ImagesSection images={images} />
             <StorySection story={story} />
             <DrawSection draw={draw} winner={winner} />
+            <PaymentMethodsSection methods={paymentMethods} />
           </div>
           <div className="space-y-6">
             <MercadoPagoSection status={mpStatus} outcome={mpOutcome} />

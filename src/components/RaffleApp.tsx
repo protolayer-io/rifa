@@ -28,6 +28,8 @@ import type { RaffleStory } from '@/lib/story-types';
 import { RaffleStorySection } from './RaffleStorySection';
 import type { RaffleDraw } from '@/lib/draw-types';
 import { RaffleDrawInfo } from './RaffleDrawInfo';
+import type { PaymentMethod } from '@/lib/payment-methods-types';
+import { OtherPaymentMethods } from './OtherPaymentMethods';
 
 interface RaffleAppProps {
   raffleName: string;
@@ -42,6 +44,8 @@ interface RaffleAppProps {
   /** Ventas cerradas por el sorteo (hora alcanzada o ganador cargado). */
   isSalesClosed?: boolean;
   isDrawToday?: boolean;
+  /** "Otras formas de ayudar" (transferencias de otros países, etc.). */
+  paymentMethods?: PaymentMethod[];
   startNumber: number;
   totalNumbers: number;
   unitPriceCents: number;
@@ -92,6 +96,7 @@ export function RaffleApp({
   draw = { prize: null, drawAt: null, drawMethod: null, autoPause: true, winningNumber: null },
   isSalesClosed = false,
   isDrawToday = false,
+  paymentMethods = [],
   startNumber,
   totalNumbers,
   unitPriceCents,
@@ -376,6 +381,8 @@ export function RaffleApp({
             />
           </div>
         </section>
+
+        <OtherPaymentMethods methods={paymentMethods} />
 
         <section
           aria-labelledby="compartir"

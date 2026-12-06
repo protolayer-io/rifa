@@ -133,6 +133,21 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   await expect(sorteo.getByText('Una bicicleta')).toBeVisible();
   await expect(sorteo.getByText(/24 de diciembre de 2099.*21:00/)).toBeVisible();
 
+  // Panel: otras formas de ayudar → se ven en la página, agrupadas por país
+  await page.goto('/admin');
+  await page.getByRole('button', { name: '+ Agregar un medio' }).click();
+  await page.getByLabel('País o región').selectOption('VE');
+  await page.getByLabel('Medio', { exact: true }).selectOption('pago_movil');
+  await page.getByLabel('Banco', { exact: true }).fill('Banesco');
+  await page.getByLabel('Teléfono').fill('0414-1234567');
+  await page.getByRole('button', { name: 'Agregar medio' }).click();
+  await expect(page.getByText('Banesco · 0414-1234567')).toBeVisible();
+  await page.goto('/');
+  const otras = page.getByRole('region', { name: 'Otras formas de ayudar' });
+  await expect(otras.getByRole('heading', { name: '🇻🇪 Venezuela' })).toBeVisible();
+  await expect(otras.getByText('0414-1234567')).toBeVisible();
+  await expect(otras.getByRole('button', { name: 'Copiar Teléfono' })).toBeVisible();
+
   // Mercado Pago: muestra la cuenta conectada y el vencimiento del permiso
   await page.goto('/admin');
   await expect(page.getByText(/El permiso vence el/)).toBeVisible();
