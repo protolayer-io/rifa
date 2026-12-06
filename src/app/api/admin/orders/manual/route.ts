@@ -1,15 +1,14 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { fail, ok, requireAdmin } from '@/lib/api';
-import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
-import { arsToCents } from '@/lib/money';
 import {
   createOrder,
   MANUAL_PAYMENT_ID,
   markOrderPaid,
   NumbersUnavailableError,
 } from '@/lib/orders';
+import { getCurrentRaffle } from '@/lib/raffle';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,17 +35,18 @@ export async function POST(request: NextRequest) {
     return fail(parsed.error.issues[0]?.message ?? 'Datos inválidos', 400);
   }
 
-  const config = getConfig();
+  const raffle = getCurrentRaffle();
+  if (!raffle) return fail('Primero hay que configurar la rifa', 409);
   const db = getDb();
   try {
     const order = createOrder(db, {
       buyerName: parsed.data.name,
       buyerContact: parsed.data.contact,
       numbers: parsed.data.numbers,
-      unitPriceCents: arsToCents(config.pricePerNumberArs),
-      startNumber: config.startNumber,
-      totalNumbers: config.totalNumbers,
-      reservationMinutes: config.reservationMinutes,
+      unitPriceCents: raffle.unitPriceCents,
+      startNumber: raffle.startNumber,
+      totalNumbers: raffle.totalNumbers,
+      reservationMinutes: raffle.reservationMinutes,
     });
     const paid = markOrderPaid(db, order.id, MANUAL_PAYMENT_ID);
     return ok(paid, { status: 201 });

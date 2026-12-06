@@ -1,5 +1,6 @@
 import { MercadoPagoConfig, Payment, Preference } from 'mercadopago';
 import { getConfig } from './config';
+import { currentRaffleName } from './raffle';
 import { centsToArs } from './money';
 import type { ApprovedPayment } from './payments';
 import { buildPreferenceBody, paymentTitle, type RafflePaymentInput } from './preference';
@@ -46,7 +47,7 @@ async function ensurePos(
     method: 'POST',
     headers,
     body: JSON.stringify({
-      name: config.raffleName,
+      name: currentRaffleName(),
       external_id: storeExternalId,
       location: {
         street_name: 'Venta online',
@@ -83,7 +84,7 @@ async function ensurePos(
     method: 'POST',
     headers,
     body: JSON.stringify({
-      name: `${config.raffleName} QR`,
+      name: `${currentRaffleName()} QR`,
       external_id: posExternalId,
       store_id: Number(storeId),
       fixed_amount: true,
@@ -109,7 +110,10 @@ export async function createRafflePreference(
 ): Promise<CreatedPreference> {
   const config = getConfig();
   const result = await new Preference(getMpClient()).create({
-    body: buildPreferenceBody(input, config),
+    body: buildPreferenceBody(input, {
+      raffleName: currentRaffleName(),
+      appBaseUrl: config.appBaseUrl,
+    }),
   });
 
   if (!result.id || !result.init_point) {
@@ -177,7 +181,7 @@ async function createDynamicQrOrderInner(
   const collectorId = await getCollectorId(config.mpAccessToken);
 
   const amount = centsToArs(input.totalAmountCents);
-  const title = paymentTitle(config.raffleName, input.numbers);
+  const title = paymentTitle(currentRaffleName(), input.numbers);
 
   const url = `https://api.mercadopago.com/instore/orders/qr/seller/collectors/${collectorId}/pos/${config.mpPosExternalId}/qrs`;
   const headers = {

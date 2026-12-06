@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Db } from './db';
+import { lastNumber } from './raffle-range';
 import { normalizeContact } from './validation';
 
 export type OrderStatus = 'pending' | 'paid' | 'expired' | 'cancelled' | 'conflict';
@@ -144,9 +145,9 @@ export function createOrder(db: Db, input: CreateOrderInput): Order {
   const numbers = [...new Set(input.numbers)].sort((a, b) => a - b);
 
   if (numbers.length === 0) throw new Error('Debe seleccionar al menos un número');
-  const lastNumber = input.startNumber + input.totalNumbers - 1;
+  const last = lastNumber(input.startNumber, input.totalNumbers);
   const outOfRange = numbers.filter(
-    (n) => !Number.isInteger(n) || n < input.startNumber || n > lastNumber,
+    (n) => !Number.isInteger(n) || n < input.startNumber || n > last,
   );
   if (outOfRange.length > 0) {
     throw new Error(`Números fuera de rango: ${outOfRange.join(', ')}`);

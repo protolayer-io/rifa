@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { getConfig } from "@/lib/config";
+import { currentRaffleName } from "@/lib/raffle";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,7 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export function generateMetadata(): Metadata {
-  const { raffleName, appBaseUrl } = getConfig();
+  const { appBaseUrl } = getConfig();
+  const raffleName = currentRaffleName();
   const title = `${raffleName} — Elegí tus números y participá`;
   const description =
     "Elegí tus números de la suerte, pagá escaneando un QR y quedá registrado al instante. ¡Participá de la rifa!";
