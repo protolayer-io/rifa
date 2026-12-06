@@ -1,5 +1,6 @@
 import { MercadoPagoConfig, Payment, Preference } from 'mercadopago';
 import { getConfig } from './config';
+import { getActiveAccessToken } from './mp-connection';
 import { currentRaffleName } from './raffle';
 import { centsToArs } from './money';
 import type { ApprovedPayment } from './payments';
@@ -10,16 +11,18 @@ export interface CreatedPreference {
   initPoint: string;
 }
 
-let cachedClient: MercadoPagoConfig | null = null;
+let cachedClient: { token: string; client: MercadoPagoConfig } | null = null;
 
+/** Cliente con el token activo (se recrea si el token se renovó o cambió). */
 export function getMpClient(): MercadoPagoConfig {
-  if (cachedClient) return cachedClient;
-  const { mpAccessToken } = getConfig();
-  if (!mpAccessToken) {
-    throw new Error('MP_ACCESS_TOKEN no está configurado en el .env');
+  const accessToken = getActiveAccessToken();
+  if (!accessToken) {
+    throw new Error('Mercado Pago no está conectado');
   }
-  cachedClient = new MercadoPagoConfig({ accessToken: mpAccessToken });
-  return cachedClient;
+  if (cachedClient?.token !== accessToken) {
+    cachedClient = { token: accessToken, client: new MercadoPagoConfig({ accessToken }) };
+  }
+  return cachedClient.client;
 }
 
 /**
@@ -128,7 +131,7 @@ export interface DynamicQr {
   inStoreOrderId: string;
 }
 
-let cachedCollectorId: string | null = null;
+let cachedCollector: { token: string; id: string } | null = null;
 let lastQrError: string | null = null;
 
 /** Último error del QR interoperable (para diagnóstico vía /api/health). */
@@ -142,7 +145,7 @@ export function getLastQrError(): string | null {
  * automáticamente vía /users/me en lugar de confiar en MP_USER_ID.
  */
 async function getCollectorId(accessToken: string): Promise<string> {
-  if (cachedCollectorId) return cachedCollectorId;
+  if (cachedCollector?.token === accessToken) return cachedCollector.id;
   const res = await fetch('https://api.mercadopago.com/users/me', {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
@@ -151,8 +154,8 @@ async function getCollectorId(accessToken: string): Promise<string> {
   }
   const json = (await res.json()) as { id?: number };
   if (!json.id) throw new Error('Mercado Pago no devolvió el id de usuario');
-  cachedCollectorId = String(json.id);
-  return cachedCollectorId;
+  cachedCollector = { token: accessToken, id: String(json.id) };
+  return cachedCollector.id;
 }
 
 /**
@@ -177,15 +180,16 @@ async function createDynamicQrOrderInner(
   input: RafflePreferenceInput,
 ): Promise<DynamicQr | null> {
   const config = getConfig();
-  if (!config.mpAccessToken) return null;
-  const collectorId = await getCollectorId(config.mpAccessToken);
+  const accessToken = getActiveAccessToken();
+  if (!accessToken) return null;
+  const collectorId = await getCollectorId(accessToken);
 
   const amount = centsToArs(input.totalAmountCents);
   const title = paymentTitle(currentRaffleName(), input.numbers);
 
   const url = `https://api.mercadopago.com/instore/orders/qr/seller/collectors/${collectorId}/pos/${config.mpPosExternalId}/qrs`;
   const headers = {
-    Authorization: `Bearer ${config.mpAccessToken}`,
+    Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
   };
   const requestQr = () =>

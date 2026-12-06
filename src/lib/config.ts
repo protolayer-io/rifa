@@ -19,6 +19,15 @@ const configSchema = z.object({
   mpAccessToken: z.string().min(1).optional(),
   mpPublicKey: z.string().optional(),
   mpWebhookSecret: z.string().optional(),
+  // Aplicación OAuth del dueño (botón "Conectar con Mercado Pago").
+  mpClientId: z.string().optional(),
+  mpClientSecret: z.string().optional(),
+  // Cifra los tokens de Mercado Pago en la base. Si se cambia, hay que
+  // volver a conectar la cuenta.
+  encryptionKey: z
+    .string()
+    .min(32, 'ENCRYPTION_KEY tiene que tener al menos 32 caracteres')
+    .optional(),
   mpUserId: z.string().regex(/^\d+$/, 'MP_USER_ID debe ser numérico').optional(),
   mpPosExternalId: z
     .string()
@@ -50,6 +59,9 @@ export function getConfig(): AppConfig {
     mpAccessToken: process.env.MP_ACCESS_TOKEN || undefined,
     mpPublicKey: process.env.NEXT_PUBLIC_MP_PUBLIC_KEY || undefined,
     mpWebhookSecret: process.env.MP_WEBHOOK_SECRET || undefined,
+    mpClientId: process.env.MP_CLIENT_ID || undefined,
+    mpClientSecret: process.env.MP_CLIENT_SECRET || undefined,
+    encryptionKey: process.env.ENCRYPTION_KEY || undefined,
     mpUserId: process.env.MP_USER_ID || undefined,
     mpPosExternalId: process.env.MP_POS_EXTERNAL_ID || undefined,
     databasePath: process.env.DATABASE_PATH || undefined,

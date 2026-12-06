@@ -95,4 +95,18 @@ test.describe.serial('asistente de configuración', () => {
 
     await expect(page.getByText('La cantidad de números tiene que ser al menos 2')).toBeVisible();
   });
+
+  test('paso 3: sin la aplicación de Mercado Pago avisa qué tiene que cargar el dueño', async ({
+    page,
+  }) => {
+    await page.goto('/admin/login');
+    await page.getByLabel('Email').fill(EMAIL);
+    await page.getByLabel('Contraseña').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+
+    await expect(page.getByText('Paso 3 de 4')).toBeVisible();
+    await expect(page.getByText('Falta un paso del dueño del sitio')).toBeVisible();
+    await expect(page.getByText(/MP_CLIENT_ID, MP_CLIENT_SECRET/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+  });
 });
