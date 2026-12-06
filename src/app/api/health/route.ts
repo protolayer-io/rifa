@@ -33,6 +33,7 @@ export async function GET(request: Request) {
       hasAdminKey: Boolean(config.adminKey),
       appBaseUrl: config.appBaseUrl ?? null,
       posExternalId: config.mpPosExternalId,
+      paymentsApi: config.mpPaymentsApi,
       commit: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
       lastQrError: getLastQrError(),
       // Null si la base está en un lugar persistente (o fuera de Railway).

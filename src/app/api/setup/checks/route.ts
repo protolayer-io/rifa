@@ -13,6 +13,7 @@ export async function GET(request: Request) {
   const checks = await runSetupChecks({
     accessToken: getActiveAccessToken(),
     apiBaseUrl: config.mpApiBaseUrl,
+    paymentsApi: config.mpPaymentsApi,
     appBaseUrl: config.appBaseUrl,
     posExternalId: config.mpPosExternalId,
     fetchImpl: fetch,

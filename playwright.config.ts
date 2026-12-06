@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const MOCK_MP_PORT = 3199;
+export const MOCK_MP_PORT = 3199;
 /** `npm run docs:capturas`: regenera las capturas del README (docs/img). */
 const TAKE_SCREENSHOTS = Boolean(process.env.CAPTURAS);
 
@@ -80,7 +80,8 @@ export default defineConfig({
     },
     // Sin aplicación OAuth: el organizador carga sus credenciales.
     site(3100, { MP_API_BASE_URL: `http://localhost:${MOCK_MP_PORT}` }),
-    site(3101, OAUTH_SITE_ENV(3101)),
+    // Cobra con la API de Orders (3100 sigue con la API vieja).
+    site(3101, { ...OAUTH_SITE_ENV(3101), MP_COBROS_API: 'orders' }),
     ...(TAKE_SCREENSHOTS ? [site(3102, OAUTH_SITE_ENV(3102))] : []),
   ],
 });

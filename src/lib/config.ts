@@ -18,6 +18,9 @@ const configSchema = z.object({
   setupCode: z.string().trim().min(8, 'SETUP_CODE tiene que tener al menos 8 caracteres').optional(),
   mpAccessToken: z.string().min(1).optional(),
   mpPublicKey: z.string().optional(),
+  // Con qué API se cobra: "orders" (la nueva) o "legacy" (Preferences y QR
+  // Instore, que Mercado Pago va a discontinuar).
+  mpPaymentsApi: z.enum(['legacy', 'orders']).default('legacy'),
   mpWebhookSecret: z.string().optional(),
   // Aplicación OAuth del dueño (botón "Conectar con Mercado Pago").
   mpClientId: z.string().optional(),
@@ -63,6 +66,7 @@ export function getConfig(): AppConfig {
     setupCode: process.env.SETUP_CODE || undefined,
     mpAccessToken: process.env.MP_ACCESS_TOKEN || undefined,
     mpPublicKey: process.env.NEXT_PUBLIC_MP_PUBLIC_KEY || undefined,
+    mpPaymentsApi: process.env.MP_COBROS_API || undefined,
     mpWebhookSecret: process.env.MP_WEBHOOK_SECRET || undefined,
     mpClientId: process.env.MP_CLIENT_ID || undefined,
     mpClientSecret: process.env.MP_CLIENT_SECRET || undefined,

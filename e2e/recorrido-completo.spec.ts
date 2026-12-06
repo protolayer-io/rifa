@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
-import { SETUP_CODE } from '../playwright.config';
+import { MOCK_MP_PORT, SETUP_CODE } from '../playwright.config';
 
 /**
  * Recorrido completo del organizador con Mercado Pago simulado:
@@ -197,6 +197,33 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   // La venta confirmada mueve la meta (precio $2.500)
   await expect(meta).toContainText(/Llevamos\s*\$\s*2\.500 de \$\s*100\.000/);
   await expect(meta.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
+
+  // Compra con QR (API de Orders simulada): elegir → pagar el QR → "¡Pago recibido!"
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Número 20', exact: true }).click();
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Marta Gómez');
+  await page.getByLabel('Email o teléfono', { exact: true }).fill('marta@example.com');
+  const compra = page.waitForResponse((r) => r.url().endsWith('/api/orders') && r.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Ir a pagar' }).click();
+  const { data: orden } = await (await compra).json();
+  expect(orden.qrData).toMatch(/^000201/);
+  expect(orden.initPoint).toContain('order_id=ORDTST');
+  await page.request.post(`http://localhost:${MOCK_MP_PORT}/__e2e/pay?external_reference=${orden.orderId}`);
+  await expect(page.getByText('¡Pago recibido!')).toBeVisible({ timeout: 20_000 });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Número 20, vendido' })).toBeVisible();
+
+  // Donación con QR (API de Orders simulada) → se acredita y suma en el panel
+  const donacion = page.getByRole('region', { name: 'Doná lo que quieras' });
+  await donacion.getByLabel('Donación anónima').check();
+  const donada = page.waitForResponse((r) => r.url().endsWith('/api/donations'));
+  await donacion.getByRole('button', { name: /^Donar/ }).click();
+  const { data: aporte } = await (await donada).json();
+  await page.request.post(`http://localhost:${MOCK_MP_PORT}/__e2e/pay?external_reference=${aporte.orderId}`);
+  await expect(page.getByText('¡Gracias por tu donación!')).toBeVisible({ timeout: 20_000 });
+  await page.goto('/admin');
+  await expect(page.getByText('De eso, en donaciones')).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: '💝 Donación' })).toContainText('Anónimo');
 
   // Donaciones: la sección valida el monto; el panel puede ocultarla
   await page.goto('/');

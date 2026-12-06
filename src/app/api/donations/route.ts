@@ -5,8 +5,8 @@ import { getClientIp } from '@/lib/client-ip';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { createDonation, DonationValidationError, getDonationSettings } from '@/lib/donations';
-import { createDynamicQrOrder, createRafflePreference } from '@/lib/mercadopago';
-import { attachPreference, deleteOrder } from '@/lib/orders';
+import { createCheckout } from '@/lib/checkout';
+import { deleteOrder } from '@/lib/orders';
 import { getPublishedRaffle } from '@/lib/raffle';
 import { isRateLimited } from '@/lib/rate-limit';
 
@@ -45,25 +45,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const paymentInput = {
-      orderId: order.id,
-      numbers: [],
-      totalAmountCents: order.totalAmountCents,
-      expiresAtIso: order.expiresAt!,
-    };
-    const preference = await createRafflePreference(paymentInput);
-    attachPreference(db, order.id, preference.id);
-    let qrData: string | null = null;
-    try {
-      qrData = (await createDynamicQrOrder(paymentInput))?.qrData ?? null;
-    } catch (error) {
-      console.error('POST /api/donations — QR dinámico falló, se usa el QR con link', error);
-    }
+    const { initPoint, qrData } = await createCheckout(db, order);
     return ok(
       {
         orderId: order.id,
         kind: 'donation',
-        initPoint: preference.initPoint,
+        initPoint,
         qrData,
         totalAmountCents: order.totalAmountCents,
         numbers: [],

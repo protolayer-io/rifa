@@ -107,6 +107,12 @@ async function ensurePos(
   }
 }
 
+/** Crea (si falta) la sucursal y la caja del QR de la cuenta de este token. */
+export async function ensureQrPos(accessToken: string): Promise<void> {
+  const headers = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
+  await ensurePos(headers, await getCollectorId(accessToken));
+}
+
 export type RafflePreferenceInput = RafflePaymentInput;
 
 /**

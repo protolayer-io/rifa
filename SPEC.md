@@ -119,12 +119,42 @@ El token activo es el de la cuenta conectada; si no hay ninguna, se usa
 | `NEXT_PUBLIC_MP_PUBLIC_KEY` | Credencial pública | Reservada para futuros widgets del SDK JS (no imprescindible en este flujo) |
 | `MP_WEBHOOK_SECRET` | Clave secreta de webhooks (se genera al configurar la URL de notificaciones en el panel) | Validar `x-signature` |
 | `MP_POS_EXTERNAL_ID` | Identificador de la caja (POS) del QR interoperable (default `RIFASOLIDARIA1`) | Crear/reusar la caja del QR Instore |
+| `MP_COBROS_API` | `legacy` (default: Preferences + QR Instore) u `orders` (API de Orders) | Con qué API se crean y consultan los cobros (ver 3.5) |
 
 El *user id* de la cuenta (collector) **no** se configura: se detecta solo a
 partir del access token vía `GET /users/me`.
 
 Para probar: usar las credenciales de prueba de la aplicación y cuentas de
 prueba comprador/vendedor que provee MP.
+
+### 3.5 API de Orders (`MP_COBROS_API=orders`)
+
+Mercado Pago marcó Preferences como *legacy* y el QR Instore como
+*deprecated*. Con `MP_COBROS_API=orders` los cobros usan la API de Orders
+(`src/lib/mp-orders.ts`, `src/lib/checkout.ts`), con `fetch` contra
+`MP_API_BASE_URL` (así los E2E cobran contra la API simulada):
+
+- **Link** ("Tocá acá para pagar"): `POST /v1/orders` con `type: "online"`,
+  `processing_mode: "manual"`, `capture_mode: "automatic_async"`,
+  `total_amount` como texto, `external_reference` = id local,
+  `expiration_time` = duración ISO 8601 hasta el vencimiento de la reserva
+  (minutos hacia abajo) y `config.online` con las URLs de vuelta. La URL de
+  pago es `checkout_url`.
+- **QR interoperable**: `POST /v1/orders` con `type: "qr"`,
+  `config.qr.external_pos_id` = `MP_POS_EXTERNAL_ID`, `mode: "dynamic"`; la
+  trama viene en `type_response.qr_data`. Si la caja no existe, se crea y se
+  reintenta una vez. Si el QR falla, se muestra el link.
+- Cada pedido lleva `X-Idempotency-Key` derivada del id local.
+- Los ids de las órdenes de Mercado Pago se guardan en `orders.mp_order_ids`.
+- **Confirmación**: webhook con `type: "order"` (se consulta
+  `GET /v1/orders/{id}`; una orden `processed` es un pago aprobado, con
+  `total_paid_amount` comparado contra el total local), polling y
+  reconciliación consultando cada orden guardada.
+- **Transición**: las órdenes sin `mp_order_ids` (creadas antes del cambio)
+  se siguen confirmando con el webhook `payment` y la búsqueda de pagos.
+- Con Orders no hay URL de notificación por cobro: el webhook se configura en
+  la aplicación de Mercado Pago (evento "Order"). Sin webhook, el pago se
+  confirma igual por polling y reconciliación.
 
 ## 4. Configuración
 

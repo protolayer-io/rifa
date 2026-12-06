@@ -21,6 +21,8 @@ export interface Order {
   numbers: number[];
   mpPreferenceId: string | null;
   mpPaymentId: string | null;
+  /** Órdenes de la API de Orders de Mercado Pago (link y QR) de esta compra. */
+  mpOrderIds: string[];
   createdAt: string;
   expiresAt: string | null;
   paidAt: string | null;
@@ -60,6 +62,7 @@ interface OrderRow {
   numbers_json: string;
   mp_preference_id: string | null;
   mp_payment_id: string | null;
+  mp_order_ids: string;
   created_at: string;
   expires_at: string | null;
   paid_at: string | null;
@@ -78,6 +81,7 @@ function rowToOrder(row: OrderRow): Order {
     numbers: JSON.parse(row.numbers_json) as number[],
     mpPreferenceId: row.mp_preference_id,
     mpPaymentId: row.mp_payment_id,
+    mpOrderIds: JSON.parse(row.mp_order_ids) as string[],
     createdAt: row.created_at,
     expiresAt: row.expires_at,
     paidAt: row.paid_at,
@@ -223,6 +227,15 @@ export function getOrder(db: Db, id: string): Order | null {
 
 export function attachPreference(db: Db, orderId: string, preferenceId: string): void {
   db.prepare(`UPDATE orders SET mp_preference_id = ? WHERE id = ?`).run(preferenceId, orderId);
+}
+
+/** Guarda el id de una orden de Mercado Pago (link o QR) de esta compra. */
+export function addMpOrderId(db: Db, orderId: string, mpOrderId: string): void {
+  db.transaction(() => {
+    const order = getOrder(db, orderId);
+    if (!order || order.mpOrderIds.includes(mpOrderId)) return;
+    db.prepare('UPDATE orders SET mp_order_ids = ? WHERE id = ?').run(JSON.stringify([...order.mpOrderIds, mpOrderId]), orderId);
+  })();
 }
 
 /** Borra una orden recién creada cuando falla la creación de la preferencia MP. */

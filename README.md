@@ -379,6 +379,26 @@ cuenta se detecta automáticamente desde el access token. Si el QR interoperable
 falla, el sitio cae solo al QR con el link de Checkout Pro (podés ver el último
 error en `GET /api/health` con la clave de admin).
 
+### API de Orders (`MP_COBROS_API`)
+
+Mercado Pago va a discontinuar las dos APIs con las que cobra el sitio por
+defecto (Preferences y el QR Instore). Con la variable `MP_COBROS_API=orders`
+los cobros usan la **API de Orders**, que las reemplaza. El comprador ve lo
+mismo: QR, botón para pagar y confirmación en vivo. Para pasarte:
+
+1. En Railway, agregá la variable `MP_COBROS_API` con el valor `orders` y
+   redeployá.
+2. Hacé una compra chica de prueba: pagá el QR desde la app de tu banco o de
+   otra billetera y fijate que la página diga "¡Pago recibido!".
+3. Opcional, para que la confirmación sea instantánea: en tu aplicación de
+   Mercado Pago, en **Webhooks**, cargá la URL
+   `https://TU-DOMINIO/api/webhooks/mercadopago` con el evento **Order**. Sin
+   esto el pago se confirma igual en pocos segundos (el sitio le pregunta a
+   Mercado Pago).
+
+Las compras que quedaron pendientes de antes del cambio se siguen
+confirmando normalmente. Si algo falla, volvé a `legacy` borrando la variable.
+
 ## Comandos
 
 | Comando | Qué hace |

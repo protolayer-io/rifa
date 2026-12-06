@@ -14,6 +14,7 @@ import {
   TooManyReservedError,
   attachPreference,
 } from '../orders';
+import { addMpOrderId } from '../orders';
 
 const BASE_INPUT = {
   buyerName: 'Ana',
@@ -301,3 +302,15 @@ describe('límite de números reservados por comprador', () => {
 function range(from: number, to: number): number[] {
   return Array.from({ length: to - from + 1 }, (_, i) => from + i);
 }
+
+describe('ids de órdenes de Mercado Pago', () => {
+  test('una orden nueva no tiene; se agregan sin repetir', () => {
+    const db = createDb(':memory:');
+    const order = createOrder(db, { buyerName: 'Ana', buyerContact: 'a@b.com', numbers: [1], unitPriceCents: 100, startNumber: 1, totalNumbers: 10, reservationMinutes: 15 });
+    expect(order.mpOrderIds).toEqual([]);
+    addMpOrderId(db, order.id, 'ORD01');
+    addMpOrderId(db, order.id, 'ORD02');
+    addMpOrderId(db, order.id, 'ORD01');
+    expect(getOrder(db, order.id)?.mpOrderIds).toEqual(['ORD01', 'ORD02']);
+  });
+});
