@@ -14,6 +14,8 @@ const configSchema = z.object({
     .transform((url) => url.replace(/\/+$/, ''))
     .optional(),
   adminKey: z.string().min(8).optional(),
+  // Código que el dueño le pasa al organizador para el asistente /configurar.
+  setupCode: z.string().trim().min(8, 'SETUP_CODE tiene que tener al menos 8 caracteres').optional(),
   mpAccessToken: z.string().min(1).optional(),
   mpPublicKey: z.string().optional(),
   mpWebhookSecret: z.string().optional(),
@@ -35,14 +37,16 @@ let cached: AppConfig | null = null;
 export function getConfig(): AppConfig {
   if (cached) return cached;
   const parsed = configSchema.safeParse({
-    raffleName: process.env.RAFFLE_NAME,
-    totalNumbers: process.env.RAFFLE_TOTAL_NUMBERS,
-    startNumber: process.env.RAFFLE_START_NUMBER,
-    pricePerNumberArs: process.env.RAFFLE_PRICE_PER_NUMBER,
-    reservationMinutes: process.env.RESERVATION_MINUTES,
-    maxNumbersPerOrder: process.env.MAX_NUMBERS_PER_ORDER,
+    // Una variable vacía (`RAFFLE_NAME=`) cuenta como no definida.
+    raffleName: process.env.RAFFLE_NAME || undefined,
+    totalNumbers: process.env.RAFFLE_TOTAL_NUMBERS || undefined,
+    startNumber: process.env.RAFFLE_START_NUMBER || undefined,
+    pricePerNumberArs: process.env.RAFFLE_PRICE_PER_NUMBER || undefined,
+    reservationMinutes: process.env.RESERVATION_MINUTES || undefined,
+    maxNumbersPerOrder: process.env.MAX_NUMBERS_PER_ORDER || undefined,
     appBaseUrl: process.env.APP_BASE_URL || undefined,
     adminKey: process.env.ADMIN_KEY || undefined,
+    setupCode: process.env.SETUP_CODE || undefined,
     mpAccessToken: process.env.MP_ACCESS_TOKEN || undefined,
     mpPublicKey: process.env.NEXT_PUBLIC_MP_PUBLIC_KEY || undefined,
     mpWebhookSecret: process.env.MP_WEBHOOK_SECRET || undefined,

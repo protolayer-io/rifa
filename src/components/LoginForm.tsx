@@ -6,7 +6,13 @@ const INPUT_CLASS =
   'mt-1 w-full rounded-xl border border-violet-100 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-violet-300';
 
 /** Ingreso al panel: email y contraseña, o la clave de emergencia del dueño. */
-export function LoginForm({ raffleName }: { raffleName: string }) {
+export function LoginForm({
+  raffleName,
+  showSetupLink = false,
+}: {
+  raffleName: string;
+  showSetupLink?: boolean;
+}) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [adminKey, setAdminKey] = useState('');
@@ -46,6 +52,14 @@ export function LoginForm({ raffleName }: { raffleName: string }) {
       >
         <h1 className="text-xl font-bold text-slate-800">{raffleName}</h1>
         <p className="mt-1 text-sm text-slate-500">Ingresá a tu panel de administración.</p>
+        {showSetupLink && (
+          <a
+            href="/configurar"
+            className="mt-4 block rounded-xl bg-violet-50 px-4 py-3 text-sm font-semibold text-violet-700 hover:bg-violet-100"
+          >
+            ¿Primera vez? Configurá tu rifa →
+          </a>
+        )}
 
         {useKey ? (
           <label className="mt-4 block text-sm font-medium text-slate-700">

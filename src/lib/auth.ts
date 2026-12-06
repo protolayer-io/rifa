@@ -5,7 +5,7 @@ import { hashPassword, verifyPassword } from './password';
 export const SESSION_COOKIE = 'rifa_session';
 export const SESSION_DAYS = 7;
 const SESSION_MS = SESSION_DAYS * 24 * 60 * 60_000;
-export const MIN_PASSWORD_LENGTH = 10;
+export { MIN_PASSWORD_LENGTH } from './auth-rules';
 
 export interface AdminUser {
   id: number;

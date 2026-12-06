@@ -103,7 +103,8 @@ opción documentada es **Railway**.
    |---|---|
    | `DATABASE_PATH` | `/data/rifa.db` (dentro del volumen) |
    | `APP_BASE_URL` | La URL pública, ej. `https://rifa.tudominio.com` |
-   | `ADMIN_KEY` | Clave del panel: `openssl rand -base64 32` |
+   | `SETUP_CODE` | Código para que el organizador cree su cuenta en `/configurar`: `openssl rand -base64 12` |
+   | `ADMIN_KEY` | Clave de emergencia del dueño: `openssl rand -base64 32` |
    | `MP_ACCESS_TOKEN`, `NEXT_PUBLIC_MP_PUBLIC_KEY`, `MP_WEBHOOK_SECRET` | Ver [Credenciales de Mercado Pago](#credenciales-de-mercado-pago) |
    | `TRUSTED_PROXY_HOPS` | `1` (el proxy de Railway). `2` si además ponés Cloudflare delante |
    | `RAFFLE_*`, `RESERVATION_MINUTES`, `MAX_NUMBERS_PER_ORDER` | Datos de la rifa (ver `.env.example`) |
@@ -211,8 +212,10 @@ aunque haya ventas en curso.
 ## Desarrollo
 
 - **CI:** cada PR y cada push a `main` corren en GitHub Actions lint, tipos,
-  tests con cobertura (mínimo 80 % en `src/lib`) y build
+  tests con cobertura (mínimo 80 % en `src/lib`), build y los E2E
   (`.github/workflows/ci.yml`).
+- **E2E:** `npm run build && npm run test:e2e` recorre el asistente en un
+  celular emulado (Playwright) contra una base nueva.
 - **Cambios en la base:** se agregan como una migración nueva al final de
   `src/lib/migrations.ts`. La versión aplicada se guarda en
   `PRAGMA user_version` y cada migración corre en su propia transacción.

@@ -45,3 +45,7 @@ next-env.d.ts
 
 # el ejemplo de .env sí se versiona
 !.env.example
+
+# Playwright
+/test-results/
+/playwright-report/
