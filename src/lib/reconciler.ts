@@ -1,5 +1,5 @@
 import { getDb } from './db';
-import { findApprovedPaymentByOrder } from './mercadopago';
+import { findApprovedPayment } from './checkout';
 import { getActiveAccessToken } from './mp-connection';
 import { reconcileRecentlyExpired } from './payments';
 
@@ -24,7 +24,8 @@ export function startPaymentReconciler(): void {
     if (isRunning || !getActiveAccessToken()) return;
     isRunning = true;
     try {
-      const recovered = await reconcileRecentlyExpired(getDb(), findApprovedPaymentByOrder, {
+      const db = getDb();
+      const recovered = await reconcileRecentlyExpired(db, (orderId) => findApprovedPayment(db, orderId), {
         windowMinutes: WINDOW_MINUTES,
         onError: (orderId, error) =>
           console.error(`Reconciliación: falló la consulta de la orden ${orderId}`, error),

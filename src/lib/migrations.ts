@@ -258,6 +258,13 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 15,
+    name: 'ids de órdenes de la API de Orders de Mercado Pago',
+    up: (db) => {
+      db.exec(`ALTER TABLE orders ADD COLUMN mp_order_ids TEXT NOT NULL DEFAULT '[]'`);
+    },
+  },
 ];
 
 export function latestVersion(migrations: Migration[] = MIGRATIONS): number {

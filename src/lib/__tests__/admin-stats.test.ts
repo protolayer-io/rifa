@@ -15,6 +15,7 @@ function order(status: Order['status'], totalAmountCents: number): Order {
     numbers: [1],
     mpPreferenceId: null,
     mpPaymentId: null,
+    mpOrderIds: [],
     createdAt: new Date().toISOString(),
     expiresAt: null,
     paidAt: null,

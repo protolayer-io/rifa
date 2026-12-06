@@ -5,6 +5,8 @@ import { resetConfigCache } from '@/lib/config';
 const fetchPayment = vi.fn();
 
 vi.mock('@/lib/mercadopago', () => ({ fetchPayment: (id: string) => fetchPayment(id) }));
+const fetchOrderPayment = vi.fn();
+vi.mock('@/lib/checkout', () => ({ fetchOrderPayment: (id: string) => fetchOrderPayment(id) }));
 vi.mock('@/lib/db', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/db')>();
   const db = actual.createDb(':memory:');
@@ -24,6 +26,7 @@ beforeEach(() => {
   delete process.env.MP_WEBHOOK_SECRET;
   resetConfigCache();
   fetchPayment.mockReset();
+  fetchOrderPayment.mockReset();
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -54,5 +57,30 @@ describe('POST /api/webhooks/mercadopago', () => {
 
     expect(res.status).toBe(200);
     expect(fetchPayment).not.toHaveBeenCalled();
+  });
+
+  test('una notificación "order" (API de Orders) consulta la orden, no el pago', async () => {
+    fetchOrderPayment.mockResolvedValue(null);
+    const req = new NextRequest('http://localhost/api/webhooks/mercadopago?data.id=ORD01ABC&type=order', {
+      method: 'POST',
+      body: JSON.stringify({ type: 'order', action: 'order.processed', data: { id: 'ORD01ABC' } }),
+    });
+
+    const res = await POST(req);
+
+    expect(res.status).toBe(200);
+    expect(fetchOrderPayment).toHaveBeenCalledWith('ORD01ABC');
+    expect(fetchPayment).not.toHaveBeenCalled();
+  });
+
+  test('un id de orden inválido es definitivo (200): Mercado Pago no reintenta', async () => {
+    const { MpOrderError } = await import('@/lib/mp-orders');
+    fetchOrderPayment.mockRejectedValue(new MpOrderError('Id de orden de Mercado Pago inválido', 400));
+    const req = new NextRequest('http://localhost/api/webhooks/mercadopago?data.id=x&type=order', {
+      method: 'POST',
+      body: JSON.stringify({ type: 'order', data: { id: 'malo!' } }),
+    });
+
+    expect((await POST(req)).status).toBe(200);
   });
 });

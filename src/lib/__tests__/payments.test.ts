@@ -88,6 +88,19 @@ describe('processPaymentNotification', () => {
   });
 });
 
+describe('pago duplicado', () => {
+  test('un segundo pago distinto sobre una orden ya pagada se informa (hay que devolverlo)', () => {
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [11] });
+    applyApprovedPayment(db, { id: 'pay-link', externalReference: order.id, transactionAmount: 1500 });
+
+    const second = applyApprovedPayment(db, { id: 'pay-qr', externalReference: order.id, transactionAmount: 1500 });
+
+    expect(second.outcome).toBe('duplicate_payment');
+    expect(getOrder(db, order.id)?.mpPaymentId).toBe('pay-link');
+    expect(applyApprovedPayment(db, { id: 'pay-link', externalReference: order.id, transactionAmount: 1500 }).outcome).toBe('paid');
+  });
+});
+
 describe('reconcileRecentlyExpired', () => {
   test('recupera el pago de una orden vencida hace poco', async () => {
     const now = new Date();

@@ -1,8 +1,8 @@
 import { NextRequest } from 'next/server';
 import { fail, ok } from '@/lib/api';
-import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
-import { findApprovedPaymentByOrder } from '@/lib/mercadopago';
+import { findApprovedPayment } from '@/lib/checkout';
+import { getActiveAccessToken } from '@/lib/mp-connection';
 import { expireStaleOrders, getOrder } from '@/lib/orders';
 import { applyApprovedPayment } from '@/lib/payments';
 
@@ -24,10 +24,10 @@ export async function GET(
   if (
     order.paymentKind === 'mercadopago' &&
     (order.status === 'pending' || order.status === 'expired') &&
-    getConfig().mpAccessToken
+    getActiveAccessToken()
   ) {
     try {
-      const payment = await findApprovedPaymentByOrder(order.id);
+      const payment = await findApprovedPayment(db, order.id);
       if (payment) {
         order = applyApprovedPayment(db, payment).order ?? order;
       }

@@ -4,9 +4,8 @@ import { fail, ok } from '@/lib/api';
 import { getClientIp } from '@/lib/client-ip';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
-import { createDynamicQrOrder, createRafflePreference } from '@/lib/mercadopago';
+import { createCheckout } from '@/lib/checkout';
 import {
-  attachPreference,
   createOrder,
   deleteOrder,
   NumbersUnavailableError,
@@ -137,28 +136,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const paymentInput = {
-      orderId: order.id,
-      numbers: order.numbers,
-      totalAmountCents: order.totalAmountCents,
-      expiresAtIso: order.expiresAt!,
-    };
-    const preference = await createRafflePreference(paymentInput);
-    attachPreference(db, order.id, preference.id);
-
-    // QR interoperable (EMVCo): lo escanean la app de MP y las de los bancos.
-    // Si falla o no está configurado, el QR muestra el link de Checkout Pro.
-    let qrData: string | null = null;
-    try {
-      qrData = (await createDynamicQrOrder(paymentInput))?.qrData ?? null;
-    } catch (error) {
-      console.error('POST /api/orders — QR dinámico falló, se usa el QR con link', error);
-    }
+    // Link de pago y QR interoperable (lo leen la app de MP y las de los bancos).
+    const { initPoint, qrData } = await createCheckout(db, order);
 
     return ok(
       {
         orderId: order.id,
-        initPoint: preference.initPoint,
+        initPoint,
         qrData,
         totalAmountCents: order.totalAmountCents,
         numbers: order.numbers,
@@ -167,7 +151,7 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
-    // Sin preferencia no hay forma de pagar: liberamos los números.
+    // Sin link de pago no hay forma de pagar: liberamos los números.
     deleteOrder(db, order.id);
     console.error('POST /api/orders — Mercado Pago', error);
     return fail('No pudimos generar el pago con Mercado Pago. Intentá de nuevo en un momento.', 502);

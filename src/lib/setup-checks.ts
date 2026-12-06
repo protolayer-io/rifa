@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { FetchImpl } from './mp-oauth';
 
 export type CheckId = 'mercadopago' | 'payment' | 'qr' | 'site';
@@ -18,6 +19,8 @@ export interface ChecksDeps {
   appBaseUrl: string | undefined;
   posExternalId: string;
   fetchImpl: FetchImpl;
+  /** Con qué API se cobra (MP_COBROS_API). */
+  paymentsApi?: 'legacy' | 'orders';
 }
 
 const TIMEOUT_MS = 8000;
@@ -61,16 +64,30 @@ async function checkPayment(deps: ChecksDeps): Promise<SetupCheck> {
   if (!deps.accessToken) return { ...base, ok: false, detail: 'Primero conectá Mercado Pago.' };
   const now = new Date();
   try {
-    const res = await call(deps, `${deps.apiBaseUrl}/checkout/preferences`, {
-      method: 'POST',
-      headers: authHeaders(deps.accessToken),
-      body: JSON.stringify({
-        items: [{ title: 'Prueba de configuración', quantity: 1, unit_price: 1, currency_id: 'ARS' }],
-        expires: true,
-        expiration_date_from: now.toISOString(),
-        expiration_date_to: new Date(now.getTime() + TEST_PAYMENT_MINUTES * 60_000).toISOString(),
-      }),
-    });
+    const res =
+      deps.paymentsApi === 'orders'
+        ? await call(deps, `${deps.apiBaseUrl}/v1/orders`, {
+            method: 'POST',
+            headers: { ...authHeaders(deps.accessToken), 'X-Idempotency-Key': randomUUID() },
+            body: JSON.stringify({
+              type: 'online',
+              processing_mode: 'manual',
+              capture_mode: 'automatic_async',
+              total_amount: '1.00',
+              expiration_time: `PT${TEST_PAYMENT_MINUTES}M`,
+              items: [{ title: 'Prueba de configuración', unit_price: '1.00', quantity: 1 }],
+            }),
+          })
+        : await call(deps, `${deps.apiBaseUrl}/checkout/preferences`, {
+            method: 'POST',
+            headers: authHeaders(deps.accessToken),
+            body: JSON.stringify({
+              items: [{ title: 'Prueba de configuración', quantity: 1, unit_price: 1, currency_id: 'ARS' }],
+              expires: true,
+              expiration_date_from: now.toISOString(),
+              expiration_date_to: new Date(now.getTime() + TEST_PAYMENT_MINUTES * 60_000).toISOString(),
+            }),
+          });
     return res.ok
       ? { ...base, ok: true, detail: 'Mercado Pago aceptó un cobro de prueba.' }
       : {

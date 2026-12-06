@@ -15,7 +15,9 @@ export type PaymentOutcome =
   | 'not_approved'
   | 'no_reference'
   | 'order_not_found'
-  | 'amount_mismatch';
+  | 'amount_mismatch'
+  /** La orden ya estaba pagada con otro pago: el segundo hay que devolverlo. */
+  | 'duplicate_payment';
 
 export interface PaymentResult {
   outcome: PaymentOutcome;
@@ -33,6 +35,14 @@ export function applyApprovedPayment(
   if (!order) return { outcome: 'order_not_found', order: null };
   if (arsToCents(payment.transactionAmount) !== order.totalAmountCents) {
     return { outcome: 'amount_mismatch', order };
+  }
+  // Con la API de Orders hay dos cobros por compra (link y QR): si se pagan los
+  // dos, el segundo no cambia la orden pero queda avisado para devolverlo.
+  if (order.status === 'paid' && order.mpPaymentId && order.mpPaymentId !== payment.id) {
+    console.error(
+      `Pago duplicado: la orden ${order.id} ya estaba pagada (${order.mpPaymentId}); hay que devolver el pago ${payment.id}`,
+    );
+    return { outcome: 'duplicate_payment', order };
   }
   const updated = markOrderPaid(db, order.id, payment.id, now) ?? order;
   return { outcome: updated.status === 'conflict' ? 'conflict' : 'paid', order: updated };
