@@ -18,7 +18,9 @@ CREATE TABLE IF NOT EXISTS orders (
   mp_payment_id    TEXT,
   created_at       TEXT NOT NULL,
   expires_at       TEXT,
-  paid_at          TEXT
+  paid_at          TEXT,
+  client_ip        TEXT,
+  contact_key      TEXT
 );
 
 CREATE TABLE IF NOT EXISTS order_numbers (
@@ -30,6 +32,23 @@ CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_order_numbers_order ON order_numbers(order_id);
 `;
 
+/** Columnas agregadas después de la primera versión (bases ya existentes). */
+const ADDED_COLUMNS: Record<string, string> = {
+  client_ip: 'TEXT',
+  contact_key: 'TEXT',
+};
+
+function migrate(db: Db): void {
+  const existing = new Set(
+    (db.prepare(`PRAGMA table_info(orders)`).all() as { name: string }[]).map((c) => c.name),
+  );
+  for (const [column, type] of Object.entries(ADDED_COLUMNS)) {
+    if (!existing.has(column)) db.exec(`ALTER TABLE orders ADD COLUMN ${column} ${type}`);
+  }
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_orders_pending_client
+           ON orders(status, client_ip, contact_key)`);
+}
+
 export function createDb(path: string = ':memory:'): Db {
   if (path !== ':memory:') {
     mkdirSync(dirname(resolve(path)), { recursive: true });
@@ -38,6 +57,7 @@ export function createDb(path: string = ':memory:'): Db {
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
+  migrate(db);
   return db;
 }
 

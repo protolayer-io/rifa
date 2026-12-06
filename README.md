@@ -14,6 +14,10 @@ deja nombre y contacto, escanea el QR y ve la confirmación del pago en vivo.
 - Selección múltiple estilo explorador: clic, `Shift`+clic (rango) y
   `Ctrl`+clic (de a uno). En celulares, cada toque agrega/quita.
 - Reserva temporal de números (15 min por defecto) mientras se paga.
+- Anti-abuso: cada comprador (misma IP o mismo email/teléfono) puede tener
+  como máximo `MAX_NUMBERS_PER_ORDER` números reservados sin pagar, sumando
+  todas sus órdenes, y crear hasta 5 órdenes por minuto. La IP se toma de
+  `x-forwarded-for` según `TRUSTED_PROXY_HOPS`.
 - Pago con **QR interoperable** (lo escanean la app de Mercado Pago y las apps
   de los bancos), con fallback automático a Checkout Pro + botón para pagar
   desde el mismo celular.

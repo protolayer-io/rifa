@@ -2,12 +2,24 @@
 
 interface Bucket {
   timestamps: number[];
+  windowMs: number;
 }
 
 const DEFAULT_WINDOW_MS = 60_000;
 const DEFAULT_MAX_REQUESTS = 10;
+/** Cada cuánto se barren las claves vencidas (evita que el mapa crezca sin fin). */
+const SWEEP_INTERVAL_MS = 60_000;
 
 const buckets = new Map<string, Bucket>();
+let lastSweep = Number.NEGATIVE_INFINITY;
+
+function sweep(now: number): void {
+  for (const [key, bucket] of buckets) {
+    const newest = bucket.timestamps.at(-1) ?? Number.NEGATIVE_INFINITY;
+    if (now - newest >= bucket.windowMs) buckets.delete(key);
+  }
+  lastSweep = now;
+}
 
 export function isRateLimited(
   key: string,
@@ -15,18 +27,25 @@ export function isRateLimited(
   windowMs: number = DEFAULT_WINDOW_MS,
   now: number = Date.now(),
 ): boolean {
-  const bucket = buckets.get(key) ?? { timestamps: [] };
-  bucket.timestamps = bucket.timestamps.filter((t) => now - t < windowMs);
-  if (bucket.timestamps.length >= maxRequests) {
-    buckets.set(key, bucket);
+  if (now - lastSweep >= SWEEP_INTERVAL_MS) sweep(now);
+
+  const previous = buckets.get(key)?.timestamps ?? [];
+  const timestamps = previous.filter((t) => now - t < windowMs);
+  if (timestamps.length >= maxRequests) {
+    buckets.set(key, { timestamps, windowMs });
     return true;
   }
-  bucket.timestamps.push(now);
-  buckets.set(key, bucket);
+  buckets.set(key, { timestamps: [...timestamps, now], windowMs });
   return false;
 }
 
 /** Solo para tests. */
 export function resetRateLimits(): void {
   buckets.clear();
+  lastSweep = Number.NEGATIVE_INFINITY;
+}
+
+/** Solo para tests: cantidad de claves en memoria. */
+export function bucketCount(): number {
+  return buckets.size;
 }
