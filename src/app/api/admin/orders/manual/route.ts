@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { fail, isAdminAuthorized, ok } from '@/lib/api';
+import { fail, ok, requireAdmin } from '@/lib/api';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { arsToCents } from '@/lib/money';
@@ -22,7 +22,8 @@ const bodySchema = z.object({
 
 /** Registra una venta manual (efectivo, transferencia): la orden nace pagada. */
 export async function POST(request: NextRequest) {
-  if (!isAdminAuthorized(request)) return fail('No autorizado', 401);
+  const denied = requireAdmin(request);
+  if (denied) return denied;
 
   let body: unknown;
   try {

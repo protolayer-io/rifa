@@ -39,6 +39,17 @@ export function isRateLimited(
   return false;
 }
 
+/** Indica si la clave ya alcanzó el máximo, sin registrar un intento nuevo. */
+export function isOverLimit(
+  key: string,
+  maxRequests: number,
+  windowMs: number,
+  now: number = Date.now(),
+): boolean {
+  const timestamps = buckets.get(key)?.timestamps ?? [];
+  return timestamps.filter((t) => now - t < windowMs).length >= maxRequests;
+}
+
 /** Solo para tests. */
 export function resetRateLimits(): void {
   buckets.clear();

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { fail, isAdminAuthorized, ok } from '@/lib/api';
+import { fail, ok, requireAdmin } from '@/lib/api';
 import { getDb } from '@/lib/db';
 import { cancelOrder } from '@/lib/orders';
 
@@ -9,7 +9,8 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!isAdminAuthorized(request)) return fail('No autorizado', 401);
+  const denied = requireAdmin(request);
+  if (denied) return denied;
 
   const { id } = await params;
   try {
