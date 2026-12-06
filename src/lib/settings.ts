@@ -127,18 +127,25 @@ export function getRaffleSettings(db: Db): RaffleSettings | null {
 }
 
 const CACHE_MS = 10_000;
-let cache: { db: Db; value: RaffleSettings | null; at: number } | null = null;
+
+declare global {
+  // En globalThis: Next empaqueta este módulo por separado para las páginas y
+  // para las rutas de la API; una caché por módulo no se enteraría de que la
+  // API guardó un cambio.
+  var __rifaSettingsCache: { db: Db; value: RaffleSettings | null; at: number } | undefined;
+}
 
 /** Se llama al guardar: la página refleja el cambio en el próximo pedido. */
 export function invalidateSettingsCache(): void {
-  cache = null;
+  globalThis.__rifaSettingsCache = undefined;
 }
 
 /** Como `getRaffleSettings`, con caché corta para no leer la base en cada pedido. */
 export function getCachedRaffleSettings(db: Db, nowMs: number = Date.now()): RaffleSettings | null {
+  const cache = globalThis.__rifaSettingsCache;
   if (cache && cache.db === db && nowMs - cache.at < CACHE_MS) return cache.value;
   const value = getRaffleSettings(db);
-  cache = { db, value, at: nowMs };
+  globalThis.__rifaSettingsCache = { db, value, at: nowMs };
   return value;
 }
 

@@ -1,0 +1,63 @@
+import { expect, test } from '@playwright/test';
+import { SETUP_CODE } from '../playwright.config';
+
+/**
+ * Recorrido completo del organizador con Mercado Pago simulado:
+ * código → cuenta → datos → conectar → publicar → panel; después, la grilla.
+ */
+test('el organizador configura y publica la rifa de punta a punta', async ({ page }) => {
+  // Paso 1
+  await page.goto('/configurar');
+  await page.getByLabel('Código de acceso').fill(SETUP_CODE);
+  await page.getByLabel('Tu email').fill('comedor@example.com');
+  await page.getByLabel('Elegí una contraseña').fill('clave-segura-e2e');
+  await page.getByLabel('Repetí la contraseña').fill('clave-segura-e2e');
+  await page.getByRole('button', { name: 'Crear cuenta y seguir' }).click();
+
+  // Paso 2
+  await expect(page.getByText('Paso 2 de 4')).toBeVisible();
+  await page.getByLabel('Nombre de la rifa').fill('Rifa del Comedor E2E');
+  await page.getByLabel('Valor de cada número').fill('2000');
+  await page.getByLabel('Cantidad de números').fill('50');
+  await page.getByRole('button', { name: 'Guardar y seguir' }).click();
+
+  // Paso 3
+  await expect(page.getByText('Paso 3 de 4')).toBeVisible();
+  const connect = page.getByRole('link', { name: 'Conectar con Mercado Pago' });
+  await expect(connect).toHaveAttribute('href', '/api/mercadopago/oauth/start');
+
+  // "Conectar": el sitio redirige a Mercado Pago (con las cookies del navegador).
+  const start = await page.request.get('/api/mercadopago/oauth/start', { maxRedirects: 0 });
+  expect(start.status()).toBe(307);
+  const authorize = new URL(start.headers()['location']);
+  expect(authorize.origin).toBe('https://auth.mercadopago.com');
+  expect(authorize.searchParams.get('code_challenge_method')).toBe('S256');
+
+  // En Mercado Pago la persona toca "Permitir" y vuelve con el código.
+  const back = new URL(authorize.searchParams.get('redirect_uri') ?? '');
+  back.searchParams.set('code', 'TG-e2e-code');
+  back.searchParams.set('state', authorize.searchParams.get('state') ?? '');
+  await page.goto(back.toString());
+
+  // Paso 4: vuelve de Mercado Pago con la cuenta conectada
+  await expect(page.getByText('Paso 4 de 4')).toBeVisible();
+  await expect(page.getByText('Cuenta: COMEDOR_E2E')).toBeVisible();
+  await expect(page.getByText('Mercado Pago aceptó un cobro de prueba')).toBeVisible();
+  await expect(page.getByText('Del 1 al 50')).toBeVisible();
+  const publish = page.getByRole('button', { name: 'Publicar rifa 🎉' });
+  await expect(publish).toBeEnabled();
+  await publish.click();
+
+  // Panel con la bienvenida y el link para compartir
+  await expect(page).toHaveURL(/\/admin\?bienvenida=1$/);
+  await expect(page.getByText('¡Tu rifa está publicada!')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Compartir por WhatsApp' })).toHaveAttribute(
+    'href',
+    /wa\.me.*localhost%3A3101/,
+  );
+
+  // La página pública ya muestra la grilla
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Rifa del Comedor E2E' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Número 50/ })).toBeVisible();
+});

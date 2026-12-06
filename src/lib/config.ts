@@ -34,6 +34,11 @@ const configSchema = z.object({
     .regex(/^[A-Za-z0-9]{1,39}$/, 'Solo letras y números, sin espacios ni guiones')
     .default('RIFASOLIDARIA1'),
   databasePath: z.string().default('./data/rifa.db'),
+  // Solo para los E2E (API de Mercado Pago simulada). En producción no se define.
+  mpApiBaseUrl: z
+    .url()
+    .transform((url) => url.replace(/\/+$/, ''))
+    .default('https://api.mercadopago.com'),
   // Cuántos proxies propios hay delante (Railway: 1; Cloudflare + Railway: 2;
   // `next start` expuesto directo: 0). Define de dónde sale la IP del cliente.
   trustedProxyHops: z.coerce.number().int().min(0).max(5).default(1),
@@ -65,6 +70,7 @@ export function getConfig(): AppConfig {
     mpUserId: process.env.MP_USER_ID || undefined,
     mpPosExternalId: process.env.MP_POS_EXTERNAL_ID || undefined,
     databasePath: process.env.DATABASE_PATH || undefined,
+    mpApiBaseUrl: process.env.MP_API_BASE_URL || undefined,
     trustedProxyHops: process.env.TRUSTED_PROXY_HOPS || undefined,
   });
   if (!parsed.success) {

@@ -35,7 +35,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const tokens = await exchangeAuthorizationCode(app, code, verifier);
-    const profile = await fetchMpProfile(tokens.accessToken).catch(() => null);
+    const profile = await fetchMpProfile(tokens.accessToken, fetch, app.apiBaseUrl).catch(
+      () => null,
+    );
     saveMpAccount(getDb(), tokens, profile, encryptionKey);
   } catch (error) {
     // El mensaje solo trae el código de error de MP, nunca tokens ni secretos.

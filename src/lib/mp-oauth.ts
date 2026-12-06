@@ -9,7 +9,7 @@ import { setPublished } from './settings';
  * https://www.mercadopago.com.ar/developers/en/docs/security/oauth
  */
 const AUTHORIZATION_URL = 'https://auth.mercadopago.com/authorization';
-const TOKEN_URL = 'https://api.mercadopago.com/oauth/token';
+export const MP_API_BASE_URL = 'https://api.mercadopago.com';
 const DAY_MS = 86_400_000;
 /** Se renueva el token cuando le faltan menos de estos días (dura 180). */
 export const REFRESH_BEFORE_DAYS = 30;
@@ -21,6 +21,8 @@ export interface MpOAuthApp {
   clientId: string;
   clientSecret: string;
   redirectUri: string;
+  /** Base de la API (se cambia solo en los E2E). */
+  apiBaseUrl?: string;
 }
 
 export interface MpTokens {
@@ -88,8 +90,12 @@ interface TokenResponse {
   message?: string;
 }
 
-async function requestToken(body: Record<string, string>, fetchImpl: FetchImpl): Promise<MpTokens> {
-  const res = await fetchImpl(TOKEN_URL, {
+async function requestToken(
+  app: MpOAuthApp,
+  body: Record<string, string>,
+  fetchImpl: FetchImpl,
+): Promise<MpTokens> {
+  const res = await fetchImpl(`${app.apiBaseUrl ?? MP_API_BASE_URL}/oauth/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(body),
@@ -118,6 +124,7 @@ export function exchangeAuthorizationCode(
   fetchImpl: FetchImpl = fetch,
 ): Promise<MpTokens> {
   return requestToken(
+    app,
     {
       client_id: app.clientId,
       client_secret: app.clientSecret,
@@ -134,8 +141,9 @@ export function exchangeAuthorizationCode(
 export async function fetchMpProfile(
   accessToken: string,
   fetchImpl: FetchImpl = fetch,
+  apiBaseUrl: string = MP_API_BASE_URL,
 ): Promise<MpProfile | null> {
-  const res = await fetchImpl('https://api.mercadopago.com/users/me', {
+  const res = await fetchImpl(`${apiBaseUrl}/users/me`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!res.ok) return null;
@@ -239,6 +247,7 @@ export async function refreshMpAccountIfNeeded(
 
   try {
     const tokens = await requestToken(
+      app,
       {
         client_id: app.clientId,
         client_secret: app.clientSecret,

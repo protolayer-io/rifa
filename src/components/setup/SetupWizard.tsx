@@ -8,7 +8,7 @@ import type { SetupStep } from '@/lib/setup-steps';
 import { AccountStep } from './AccountStep';
 import { MercadoPagoStep } from './MercadoPagoStep';
 import { RaffleStep } from './RaffleStep';
-import { SECONDARY_BUTTON } from './fields';
+import { ReviewStep } from './ReviewStep';
 import { StepIndicator } from './StepIndicator';
 
 interface SetupWizardProps {
@@ -53,17 +53,8 @@ export function SetupWizard({ progress, settings, mpStatus, mpOutcome }: SetupWi
               onNext={() => setStep(4)}
             />
           )}
-          {step > 3 && (
-            <div className="space-y-4">
-              <p className="text-slate-600">Este paso todavía no está disponible.</p>
-              <button
-                type="button"
-                onClick={() => setStep((step - 1) as SetupStep)}
-                className={SECONDARY_BUTTON}
-              >
-                Atrás
-              </button>
-            </div>
+          {step === 4 && (
+            <ReviewStep settings={settings} mpStatus={mpStatus} onBack={() => setStep(3)} />
           )}
         </div>
       </div>

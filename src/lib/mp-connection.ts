@@ -7,12 +7,13 @@ export const OAUTH_CALLBACK_PATH = '/api/mercadopago/oauth/callback';
 
 /** La aplicación OAuth del dueño, o null si faltan variables. */
 export function getMpOAuthApp(): MpOAuthApp | null {
-  const { mpClientId, mpClientSecret, appBaseUrl, encryptionKey } = getConfig();
+  const { mpClientId, mpClientSecret, appBaseUrl, encryptionKey, mpApiBaseUrl } = getConfig();
   if (!mpClientId || !mpClientSecret || !appBaseUrl || !encryptionKey) return null;
   return {
     clientId: mpClientId,
     clientSecret: mpClientSecret,
     redirectUri: `${appBaseUrl}${OAUTH_CALLBACK_PATH}`,
+    apiBaseUrl: mpApiBaseUrl,
   };
 }
 

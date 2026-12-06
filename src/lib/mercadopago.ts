@@ -38,7 +38,7 @@ async function ensurePos(
   const posExternalId = config.mpPosExternalId;
   const storeExternalId = `${posExternalId}STORE`;
 
-  const found = await fetch(`https://api.mercadopago.com/pos?external_id=${posExternalId}`, {
+  const found = await fetch(`${getConfig().mpApiBaseUrl}/pos?external_id=${posExternalId}`, {
     headers,
   });
   const foundJson = (await found.json().catch(() => ({}))) as {
@@ -46,7 +46,7 @@ async function ensurePos(
   };
   if (foundJson.results?.some((p) => p.external_id === posExternalId)) return;
 
-  const storeRes = await fetch(`https://api.mercadopago.com/users/${collectorId}/stores`, {
+  const storeRes = await fetch(`${getConfig().mpApiBaseUrl}/users/${collectorId}/stores`, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -69,7 +69,7 @@ async function ensurePos(
   if (!storeId) {
     // Puede existir de un intento anterior: la buscamos.
     const findStore = await fetch(
-      `https://api.mercadopago.com/users/${collectorId}/stores/search?external_id=${storeExternalId}`,
+      `${getConfig().mpApiBaseUrl}/users/${collectorId}/stores/search?external_id=${storeExternalId}`,
       { headers },
     );
     const findJson = (await findStore.json().catch(() => ({}))) as {
@@ -83,7 +83,7 @@ async function ensurePos(
     );
   }
 
-  const posRes = await fetch('https://api.mercadopago.com/pos', {
+  const posRes = await fetch(`${getConfig().mpApiBaseUrl}/pos`, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -132,11 +132,15 @@ export interface DynamicQr {
 }
 
 let cachedCollector: { token: string; id: string } | null = null;
-let lastQrError: string | null = null;
+declare global {
+  // En globalThis: lo escribe la ruta de órdenes y lo lee /api/health, que en
+  // el build de Next tienen cada una su copia de este módulo.
+  var __rifaLastQrError: string | null | undefined;
+}
 
 /** Último error del QR interoperable (para diagnóstico vía /api/health). */
 export function getLastQrError(): string | null {
-  return lastQrError;
+  return globalThis.__rifaLastQrError ?? null;
 }
 
 /**
@@ -146,7 +150,7 @@ export function getLastQrError(): string | null {
  */
 async function getCollectorId(accessToken: string): Promise<string> {
   if (cachedCollector?.token === accessToken) return cachedCollector.id;
-  const res = await fetch('https://api.mercadopago.com/users/me', {
+  const res = await fetch(`${getConfig().mpApiBaseUrl}/users/me`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!res.ok) {
@@ -168,10 +172,10 @@ export async function createDynamicQrOrder(
 ): Promise<DynamicQr | null> {
   try {
     const result = await createDynamicQrOrderInner(input);
-    lastQrError = null;
+    globalThis.__rifaLastQrError = null;
     return result;
   } catch (error) {
-    lastQrError = error instanceof Error ? error.message : String(error);
+    globalThis.__rifaLastQrError = error instanceof Error ? error.message : String(error);
     throw error;
   }
 }
@@ -187,7 +191,7 @@ async function createDynamicQrOrderInner(
   const amount = centsToArs(input.totalAmountCents);
   const title = paymentTitle(currentRaffleName(), input.numbers);
 
-  const url = `https://api.mercadopago.com/instore/orders/qr/seller/collectors/${collectorId}/pos/${config.mpPosExternalId}/qrs`;
+  const url = `${getConfig().mpApiBaseUrl}/instore/orders/qr/seller/collectors/${collectorId}/pos/${config.mpPosExternalId}/qrs`;
   const headers = {
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
