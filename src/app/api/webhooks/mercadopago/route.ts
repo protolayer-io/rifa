@@ -2,16 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { fetchPayment } from '@/lib/mercadopago';
-import { arsToCents } from '@/lib/money';
-import { getOrder, markOrderPaid } from '@/lib/orders';
+import { processPaymentNotification } from '@/lib/payments';
 import { isValidWebhookSignature } from '@/lib/webhook-signature';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * Webhook de Mercado Pago. Nunca se confía en el body: el pago siempre se
- * re-consulta a la API con el access token. Responde 200 rápido siempre que
- * la firma sea válida, para que MP no reintente de más.
+ * re-consulta a la API con el access token. Responde 200 en los casos
+ * definitivos y 500 ante fallos transitorios (API de MP, base de datos) para
+ * que Mercado Pago reintente la notificación.
  */
 export async function POST(request: NextRequest) {
   const config = getConfig();
@@ -43,20 +43,15 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const payment = await fetchPayment(String(paymentId));
-    if (payment?.externalReference) {
-      const db = getDb();
-      const order = getOrder(db, payment.externalReference);
-      if (order && arsToCents(payment.transactionAmount) === order.totalAmountCents) {
-        markOrderPaid(db, order.id, payment.id);
-      } else if (order) {
-        console.error(
-          `Webhook: monto del pago ${payment.id} (${payment.transactionAmount}) no coincide con la orden ${order.id}`,
-        );
-      }
+    const result = await processPaymentNotification(getDb(), String(paymentId), fetchPayment);
+    if (result.outcome === 'amount_mismatch') {
+      console.error(
+        `Webhook: el monto del pago ${paymentId} no coincide con la orden ${result.order?.id}`,
+      );
     }
   } catch (error) {
     console.error('POST /api/webhooks/mercadopago', error);
+    return NextResponse.json({ ok: false }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });
