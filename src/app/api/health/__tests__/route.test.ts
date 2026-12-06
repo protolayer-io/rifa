@@ -33,6 +33,7 @@ describe('GET /api/health', () => {
 
     expect(json.data.lastQrError).toBe('error crudo de MP con ids');
     expect(json.data.hasAdminKey).toBe(true);
+    expect(json.data).toHaveProperty('storageWarning', null);
   });
 
   test('con una clave incorrecta responde 401', async () => {
