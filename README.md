@@ -82,13 +82,69 @@ error en `GET /api/health` con la clave de admin).
 
 ## Deploy
 
-Necesita un proceso Node persistente con disco (Railway, Fly.io, un VPS con
-`pm2`, etc.) porque usa SQLite en `DATABASE_PATH`. No usar serverless puro.
+Necesita un proceso Node persistente con disco, porque usa SQLite en
+`DATABASE_PATH`. No sirve hosting estático (GitHub Pages) ni serverless puro:
+el sitio recibe los avisos de pago de Mercado Pago y guarda las ventas. La
+opción documentada es **Railway**.
+
+### Railway, paso a paso
+
+1. **Crear el servicio.** En [railway.com](https://railway.com): *New Project →
+   Deploy from GitHub repo* → elegí este repositorio. Railway detecta Next.js
+   y usa `npm run build` y `npm start`.
+2. **Agregar el volumen (imprescindible).** En el servicio, clic derecho →
+   *Attach volume* (o `Ctrl/Cmd + K` → "volume"), con mount path **`/data`**.
+   Sin volumen, cada deploy borra la base y **se pierden todas las ventas**.
+3. **Variables** (*Variables* del servicio):
+
+   | Variable | Valor |
+   |---|---|
+   | `DATABASE_PATH` | `/data/rifa.db` (dentro del volumen) |
+   | `APP_BASE_URL` | La URL pública, ej. `https://rifa.tudominio.com` |
+   | `ADMIN_KEY` | Clave del panel: `openssl rand -base64 32` |
+   | `MP_ACCESS_TOKEN`, `NEXT_PUBLIC_MP_PUBLIC_KEY`, `MP_WEBHOOK_SECRET` | Ver [Credenciales de Mercado Pago](#credenciales-de-mercado-pago) |
+   | `TRUSTED_PROXY_HOPS` | `1` (el proxy de Railway). `2` si además ponés Cloudflare delante |
+   | `RAFFLE_*`, `RESERVATION_MINUTES`, `MAX_NUMBERS_PER_ORDER` | Datos de la rifa (ver `.env.example`) |
+
+4. **Health check y reinicios** (*Settings → Deploy*): *Healthcheck Path* =
+   `/api/health`; *Restart Policy* = *On Failure*.
+5. **Dominio propio** (*Settings → Networking → Custom Domain*): escribí tu
+   dominio (ej. `rifa.tudominio.com`). Railway te muestra un registro **CNAME**
+   (y a veces un **TXT** de verificación): cargalos en el DNS de tu proveedor
+   de dominio. El certificado HTTPS se genera solo. Después actualizá
+   `APP_BASE_URL` y la URL del webhook en Mercado Pago con el dominio nuevo.
+6. **Verificar.** Pedí `GET /api/health` con la clave de admin:
+
+   ```bash
+   curl -H "Authorization: Bearer $ADMIN_KEY" https://rifa.tudominio.com/api/health
+   ```
+
+   `storageWarning` tiene que ser `null`. Si dice que la base está fuera del
+   volumen, revisá los pasos 2 y 3; el mismo aviso aparece en los logs al
+   arrancar.
+
+**A tener en cuenta:**
+
+- **Una sola réplica.** Railway no permite réplicas en servicios con volumen,
+  y SQLite tampoco las admite. Para una rifa sobra.
+- **Unos segundos sin servicio en cada deploy.** Con volumen, Railway detiene
+  la versión anterior antes de arrancar la nueva para no corromper la base.
+  Evitá deployar en el momento de más ventas.
+- **Config as code.** No hay `railway.json` a propósito: Railway lo marcó como
+  obsoleto (deja de leerse el 2027-01-01) y su reemplazo (`.railway/railway.ts`)
+  se aplica a mano con `railway config apply`. Los ajustes de arriba se hacen
+  una sola vez desde el panel.
+
+### Otro servidor (VPS)
 
 ```bash
+npm ci
 npm run build
-npm start   # respeta PORT si lo definís
+DATABASE_PATH=/var/lib/rifa/rifa.db npm start   # respeta PORT si lo definís
 ```
+
+Usá un gestor de procesos (`pm2`, systemd) y un proxy con HTTPS delante
+(`TRUSTED_PROXY_HOPS=1`).
 
 ## Panel de administración
 

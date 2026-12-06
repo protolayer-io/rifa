@@ -1,6 +1,7 @@
 import { fail, ok, requireAdmin } from '@/lib/api';
 import { getConfig } from '@/lib/config';
 import { getLastQrError } from '@/lib/mercadopago';
+import { checkDatabaseStorage } from '@/lib/storage-check';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,8 @@ export async function GET(request: Request) {
       posExternalId: config.mpPosExternalId,
       commit: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
       lastQrError: getLastQrError(),
+      // Null si la base está en un lugar persistente (o fuera de Railway).
+      storageWarning: checkDatabaseStorage(config.databasePath, process.env).warning,
     });
   } catch (error) {
     // El mensaje de zod solo nombra el campo inválido, nunca valores.
