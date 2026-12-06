@@ -3,26 +3,22 @@
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { formatArs } from '@/lib/money';
+import {
+  modalStatusFromApi,
+  pollIntervalMs,
+  shouldKeepPolling,
+  type ModalStatus,
+} from '@/lib/payment-status';
+import type { PendingOrder } from '@/lib/pending-order';
 
-export interface PendingOrder {
-  orderId: string;
-  initPoint: string;
-  /** Trama EMVCo del QR interoperable; si es null se codifica el init_point. */
-  qrData: string | null;
-  totalAmountCents: number;
-  numbers: number[];
-  expiresAt: string | null;
-}
-
-type PaymentStatus = 'waiting' | 'paid' | 'expired';
+export type { PendingOrder } from '@/lib/pending-order';
 
 interface PaymentModalProps {
   order: PendingOrder;
   onClose: () => void;
-  onPaid: () => void;
+  /** Se llama cada vez que cambia el estado (para refrescar la grilla, etc.). */
+  onStatusChange: (status: ModalStatus) => void;
 }
-
-const POLL_INTERVAL_MS = 4000;
 
 function secondsUntil(iso: string | null): number {
   if (!iso) return 0;
@@ -35,14 +31,20 @@ function formatCountdown(totalSeconds: number): string {
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
 
-export function PaymentModal({ order, onClose, onPaid }: PaymentModalProps) {
+function numbersLabel(numbers: number[]): string {
+  return numbers.length === 1 ? `Número ${numbers[0]}` : `Números ${numbers.join(', ')}`;
+}
+
+export function PaymentModal({ order, onClose, onStatusChange }: PaymentModalProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-  const [status, setStatus] = useState<PaymentStatus>('waiting');
+  const [status, setStatus] = useState<ModalStatus>('waiting');
   const [secondsLeft, setSecondsLeft] = useState(() => secondsUntil(order.expiresAt));
+  const qrContent = order.qrData ?? order.initPoint;
 
   useEffect(() => {
+    if (!qrContent) return;
     let active = true;
-    QRCode.toDataURL(order.qrData ?? order.initPoint, {
+    QRCode.toDataURL(qrContent, {
       width: 640,
       margin: 1,
       color: { dark: '#3b0764', light: '#ffffff' },
@@ -52,7 +54,7 @@ export function PaymentModal({ order, onClose, onPaid }: PaymentModalProps) {
     return () => {
       active = false;
     };
-  }, [order.qrData, order.initPoint]);
+  }, [qrContent]);
 
   useEffect(() => {
     if (status !== 'waiting') return;
@@ -63,19 +65,22 @@ export function PaymentModal({ order, onClose, onPaid }: PaymentModalProps) {
   }, [order.expiresAt, status]);
 
   useEffect(() => {
-    if (status !== 'waiting') return;
+    if (!shouldKeepPolling(status, order.expiresAt)) return;
     let active = true;
 
     const poll = async () => {
+      if (!shouldKeepPolling(status, order.expiresAt)) {
+        clearInterval(timer);
+        return;
+      }
       try {
         const res = await fetch(`/api/orders/${order.orderId}/status`);
         const json = await res.json();
         if (!active || !json.ok) return;
-        if (json.data.status === 'paid') {
-          setStatus('paid');
-          onPaid();
-        } else if (json.data.status === 'expired' || json.data.status === 'cancelled') {
-          setStatus('expired');
+        const next = modalStatusFromApi(json.data.status);
+        if (next !== status) {
+          setStatus(next);
+          onStatusChange(next);
         }
       } catch {
         // Error de red transitorio: el próximo poll reintenta.
@@ -83,12 +88,12 @@ export function PaymentModal({ order, onClose, onPaid }: PaymentModalProps) {
     };
 
     poll();
-    const timer = setInterval(poll, POLL_INTERVAL_MS);
+    const timer = setInterval(poll, pollIntervalMs(status));
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [order.orderId, status, onPaid]);
+  }, [order.orderId, order.expiresAt, status, onStatusChange]);
 
   const isLowTime = secondsLeft > 0 && secondsLeft < 120;
 
@@ -111,51 +116,62 @@ export function PaymentModal({ order, onClose, onPaid }: PaymentModalProps) {
 
         {status === 'waiting' && (
           <div className="flex flex-col items-center gap-4 text-center">
-            <h2 className="text-2xl font-bold text-slate-800">Escaneá y pagá</h2>
-            <p className="text-sm text-slate-500">
-              {order.qrData ? (
-                <>
-                  Escanealo con <strong>cualquier app que pague con QR</strong>: la de tu
-                  banco, Mercado Pago u otra billetera virtual.
-                </>
-              ) : (
-                <>
-                  Abrí la cámara del celular, escaneá el código y pagá con{' '}
-                  <strong>Mercado Pago</strong>.
-                </>
-              )}
-            </p>
+            {qrContent ? (
+              <>
+                <h2 className="text-2xl font-bold text-slate-800">Escaneá y pagá</h2>
+                <p className="text-sm text-slate-500">
+                  {order.qrData ? (
+                    <>
+                      Escanealo con <strong>cualquier app que pague con QR</strong>: la de tu
+                      banco, Mercado Pago u otra billetera virtual.
+                    </>
+                  ) : (
+                    <>
+                      Abrí la cámara del celular, escaneá el código y pagá con{' '}
+                      <strong>Mercado Pago</strong>.
+                    </>
+                  )}
+                </p>
 
-            <div className="rounded-2xl border-2 border-violet-100 bg-white p-3 shadow-inner">
-              {qrDataUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={qrDataUrl} alt="Código QR para pagar" className="h-64 w-64" />
-              ) : (
-                <div className="flex h-64 w-64 items-center justify-center text-sm text-slate-400">
-                  Generando QR…
+                <div className="rounded-2xl border-2 border-violet-100 bg-white p-3 shadow-inner">
+                  {qrDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={qrDataUrl} alt="Código QR para pagar" className="h-64 w-64" />
+                  ) : (
+                    <div className="flex h-64 w-64 items-center justify-center text-sm text-slate-400">
+                      Generando QR…
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </>
+            ) : (
+              <>
+                <h2 className="text-2xl font-bold text-slate-800">Verificando tu pago</h2>
+                <p className="text-sm text-slate-500">
+                  Estamos confirmando el pago con Mercado Pago. Puede tardar unos segundos.
+                </p>
+              </>
+            )}
 
             <div className="flex flex-wrap items-center justify-center gap-2">
               <span className="text-3xl font-extrabold tracking-tight text-slate-800">
                 {formatArs(order.totalAmountCents)}
               </span>
               <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">
-                {order.numbers.length === 1
-                  ? `Número ${order.numbers[0]}`
-                  : `Números ${order.numbers.join(', ')}`}
+                {numbersLabel(order.numbers)}
               </span>
             </div>
 
-            <a
-              href={order.initPoint}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-semibold text-violet-700 transition hover:bg-violet-100"
-            >
-              ¿Estás desde el celular? Tocá acá para pagar
-            </a>
+            {order.initPoint && (
+              <a
+                href={order.initPoint}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-semibold text-violet-700 transition hover:bg-violet-100"
+              >
+                ¿Estás desde el celular? Tocá acá para pagar
+              </a>
+            )}
 
             <div className="flex w-full items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
               <span className="flex items-center gap-2 text-sm text-slate-600">
@@ -206,26 +222,86 @@ export function PaymentModal({ order, onClose, onPaid }: PaymentModalProps) {
           </div>
         )}
 
+        {status === 'conflict' && (
+          <StatusNotice
+            icon="⚠️"
+            iconClassName="bg-amber-100"
+            title="Recibimos tu pago"
+            buttonLabel="Entendido"
+            onClose={onClose}
+          >
+            Tu reserva había vencido cuando se acreditó el pago y alguno de tus números ya
+            no estaba disponible. Los organizadores te van a contactar para resolverlo
+            (cambiarlos por otros o devolverte el dinero).
+          </StatusNotice>
+        )}
+
+        {status === 'cancelled' && (
+          <StatusNotice
+            icon="✕"
+            iconClassName="bg-slate-100 text-slate-500"
+            title="La compra fue cancelada"
+            buttonLabel="Volver a elegir"
+            onClose={onClose}
+          >
+            Esta reserva fue cancelada por los organizadores. Si ya habías pagado,
+            comunicate con ellos.
+          </StatusNotice>
+        )}
+
         {status === 'expired' && (
-          <div className="flex flex-col items-center gap-4 py-6 text-center">
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-amber-100 text-5xl">
-              ⏰
-            </div>
-            <h2 className="text-2xl font-bold text-slate-800">Se venció la reserva</h2>
-            <p className="text-sm text-slate-500">
-              Pasaron los minutos de reserva y no registramos el pago, así que los números
-              volvieron a estar disponibles. Si querés, elegilos de nuevo.
-            </p>
-            <button
-              type="button"
-              onClick={onClose}
-              className="mt-2 w-full rounded-xl bg-slate-800 px-4 py-3 font-semibold text-white transition hover:bg-slate-700"
-            >
-              Volver a elegir
-            </button>
-          </div>
+          <StatusNotice
+            icon="⏰"
+            iconClassName="bg-amber-100"
+            title="Se venció la reserva"
+            buttonLabel="Volver a elegir"
+            onClose={onClose}
+          >
+            Pasaron los minutos de reserva y no registramos el pago, así que los números
+            volvieron a estar disponibles.
+            {shouldKeepPolling(status, order.expiresAt) && (
+              <> Si ya pagaste, esperá unos minutos en esta pantalla: lo seguimos verificando.</>
+            )}
+          </StatusNotice>
         )}
       </div>
+    </div>
+  );
+}
+
+interface StatusNoticeProps {
+  icon: string;
+  iconClassName: string;
+  title: string;
+  buttonLabel: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}
+
+function StatusNotice({
+  icon,
+  iconClassName,
+  title,
+  buttonLabel,
+  onClose,
+  children,
+}: StatusNoticeProps) {
+  return (
+    <div className="flex flex-col items-center gap-4 py-6 text-center">
+      <div
+        className={`flex h-24 w-24 items-center justify-center rounded-full text-5xl ${iconClassName}`}
+      >
+        {icon}
+      </div>
+      <h2 className="text-2xl font-bold text-slate-800">{title}</h2>
+      <p className="text-sm text-slate-500">{children}</p>
+      <button
+        type="button"
+        onClick={onClose}
+        className="mt-2 w-full rounded-xl bg-slate-800 px-4 py-3 font-semibold text-white transition hover:bg-slate-700"
+      >
+        {buttonLabel}
+      </button>
     </div>
   );
 }

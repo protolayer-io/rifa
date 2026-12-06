@@ -225,6 +225,10 @@ export function deleteOrder(db: Db, orderId: string): void {
  * Marca una orden como pagada (idempotente). Si la reserva ya había expirado,
  * intenta re-reclamar los números; si alguno fue tomado por otra orden, la
  * marca `conflict` para resolución manual en el admin.
+ *
+ * Una notificación repetida del mismo pago nunca cambia la orden (así una
+ * orden cancelada por el admin no "resucita"). Un pago nuevo sobre una orden
+ * cancelada queda en `conflict` sin tomar números: hay que devolverlo.
  */
 export function markOrderPaid(
   db: Db,
@@ -235,7 +239,16 @@ export function markOrderPaid(
   const run = db.transaction((): Order | null => {
     const order = getOrder(db, orderId);
     if (!order) return null;
+    if (order.mpPaymentId === mpPaymentId) return order;
     if (order.status === 'paid' || order.status === 'conflict') return order;
+
+    const setPaid = db.prepare(
+      `UPDATE orders SET status = ?, mp_payment_id = ?, paid_at = ?, expires_at = NULL WHERE id = ?`,
+    );
+    if (order.status === 'cancelled') {
+      setPaid.run('conflict', mpPaymentId, now.toISOString(), orderId);
+      return getOrder(db, orderId);
+    }
 
     const claim = db.prepare(
       `INSERT OR IGNORE INTO order_numbers (number, order_id) VALUES (?, ?)`,
@@ -247,9 +260,7 @@ export function markOrderPaid(
       .all(orderId) as { number: number }[];
     const hasAll = owned.length === order.numbers.length;
 
-    db.prepare(
-      `UPDATE orders SET status = ?, mp_payment_id = ?, paid_at = ?, expires_at = NULL WHERE id = ?`,
-    ).run(hasAll ? 'paid' : 'conflict', mpPaymentId, now.toISOString(), orderId);
+    setPaid.run(hasAll ? 'paid' : 'conflict', mpPaymentId, now.toISOString(), orderId);
 
     return getOrder(db, orderId);
   });

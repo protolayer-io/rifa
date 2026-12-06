@@ -3,8 +3,8 @@ import { fail, ok } from '@/lib/api';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { findApprovedPaymentByOrder } from '@/lib/mercadopago';
-import { arsToCents } from '@/lib/money';
-import { expireStaleOrders, getOrder, markOrderPaid } from '@/lib/orders';
+import { expireStaleOrders, getOrder } from '@/lib/orders';
+import { applyApprovedPayment } from '@/lib/payments';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,8 +24,8 @@ export async function GET(
   if ((order.status === 'pending' || order.status === 'expired') && getConfig().mpAccessToken) {
     try {
       const payment = await findApprovedPaymentByOrder(order.id);
-      if (payment && arsToCents(payment.transactionAmount) === order.totalAmountCents) {
-        order = markOrderPaid(db, order.id, payment.id) ?? order;
+      if (payment) {
+        order = applyApprovedPayment(db, payment).order ?? order;
       }
     } catch (error) {
       console.error(`GET /api/orders/${id}/status — consulta a MP falló`, error);

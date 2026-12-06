@@ -146,6 +146,35 @@ describe('markOrderPaid', () => {
     expect(getGridState(db).sold.sort()).toEqual([10, 11]);
   });
 
+  test('un webhook repetido no resucita una orden cancelada por el admin', () => {
+    // Arrange: pago tardío → conflict → el admin cancela y devuelve la plata.
+    const past = new Date(Date.now() - 20 * 60_000);
+    const first = createOrder(db, { ...BASE_INPUT, numbers: [10, 11], now: past });
+    expireStaleOrders(db);
+    const second = createOrder(db, { ...BASE_INPUT, numbers: [10] });
+    markOrderPaid(db, second.id, 'pay-second');
+    markOrderPaid(db, first.id, 'pay-late');
+    cancelOrder(db, first.id);
+
+    // Act: Mercado Pago reenvía la notificación del mismo pago.
+    const again = markOrderPaid(db, first.id, 'pay-late');
+
+    // Assert
+    expect(again?.status).toBe('cancelled');
+    expect(getGridState(db).sold).toEqual([10]);
+  });
+
+  test('un pago nuevo sobre una orden cancelada queda en conflict sin tomar números', () => {
+    const order = createOrder(db, { ...BASE_INPUT, numbers: [12] });
+    cancelOrder(db, order.id);
+
+    const late = markOrderPaid(db, order.id, 'pay-after-cancel');
+
+    expect(late?.status).toBe('conflict');
+    expect(late?.mpPaymentId).toBe('pay-after-cancel');
+    expect(getGridState(db).sold).toEqual([]);
+  });
+
   test('devuelve null para órdenes inexistentes', () => {
     expect(markOrderPaid(db, 'no-existe', 'pay-1')).toBeNull();
   });

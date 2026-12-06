@@ -1,16 +1,12 @@
 import { MercadoPagoConfig, Payment, Preference } from 'mercadopago';
 import { getConfig } from './config';
 import { centsToArs } from './money';
+import type { ApprovedPayment } from './payments';
+import { buildPreferenceBody, paymentTitle, type RafflePaymentInput } from './preference';
 
 export interface CreatedPreference {
   id: string;
   initPoint: string;
-}
-
-export interface ApprovedPayment {
-  id: string;
-  externalReference: string | null;
-  transactionAmount: number;
 }
 
 let cachedClient: MercadoPagoConfig | null = null;
@@ -102,12 +98,7 @@ async function ensurePos(
   }
 }
 
-export interface RafflePreferenceInput {
-  orderId: string;
-  numbers: number[];
-  totalAmountCents: number;
-  expiresAtIso: string;
-}
+export type RafflePreferenceInput = RafflePaymentInput;
 
 /**
  * Crea la preferencia de Checkout Pro cuya URL (`init_point`) se muestra
@@ -117,39 +108,8 @@ export async function createRafflePreference(
   input: RafflePreferenceInput,
 ): Promise<CreatedPreference> {
   const config = getConfig();
-  const client = getMpClient();
-
-  const title =
-    input.numbers.length === 1
-      ? `${config.raffleName} — número ${input.numbers[0]}`
-      : `${config.raffleName} — números ${input.numbers.join(', ')}`;
-
-  const backUrl = config.appBaseUrl ?? 'http://localhost:3000';
-
-  const result = await new Preference(client).create({
-    body: {
-      items: [
-        {
-          id: input.orderId,
-          title,
-          quantity: 1,
-          unit_price: centsToArs(input.totalAmountCents),
-          currency_id: 'ARS',
-        },
-      ],
-      external_reference: input.orderId,
-      notification_url: config.appBaseUrl
-        ? `${config.appBaseUrl}/api/webhooks/mercadopago`
-        : undefined,
-      expires: true,
-      expiration_date_to: input.expiresAtIso,
-      back_urls: {
-        success: `${backUrl}/?order=${input.orderId}`,
-        pending: `${backUrl}/?order=${input.orderId}`,
-        failure: `${backUrl}/?order=${input.orderId}`,
-      },
-      statement_descriptor: config.raffleName.slice(0, 22),
-    },
+  const result = await new Preference(getMpClient()).create({
+    body: buildPreferenceBody(input, config),
   });
 
   if (!result.id || !result.init_point) {
@@ -217,10 +177,7 @@ async function createDynamicQrOrderInner(
   const collectorId = await getCollectorId(config.mpAccessToken);
 
   const amount = centsToArs(input.totalAmountCents);
-  const title =
-    input.numbers.length === 1
-      ? `${config.raffleName} — número ${input.numbers[0]}`
-      : `${config.raffleName} — números ${input.numbers.join(', ')}`;
+  const title = paymentTitle(config.raffleName, input.numbers);
 
   const url = `https://api.mercadopago.com/instore/orders/qr/seller/collectors/${collectorId}/pos/${config.mpPosExternalId}/qrs`;
   const headers = {

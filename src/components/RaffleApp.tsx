@@ -2,6 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { formatArs } from '@/lib/money';
+import { isFinalStatus, type ModalStatus } from '@/lib/payment-status';
+import {
+  clearPendingOrder,
+  loadPendingOrder,
+  savePendingOrder,
+  type PendingOrder,
+} from '@/lib/pending-order';
 import {
   applyClick,
   EMPTY_SELECTION,
@@ -12,7 +19,7 @@ import {
 } from '@/lib/selection';
 import { isValidContact, isValidName } from '@/lib/validation';
 import { NumberGrid } from './NumberGrid';
-import { PaymentModal, type PendingOrder } from './PaymentModal';
+import { PaymentModal } from './PaymentModal';
 
 interface RaffleAppProps {
   raffleName: string;
@@ -20,6 +27,9 @@ interface RaffleAppProps {
   totalNumbers: number;
   unitPriceCents: number;
   reservationMinutes: number;
+  maxNumbersPerOrder: number;
+  /** `?order=` con el que Mercado Pago vuelve al sitio tras pagar. */
+  initialOrderId: string | null;
 }
 
 interface GridData {
@@ -39,12 +49,29 @@ function getIsCoarsePointer(): boolean {
   return window.matchMedia('(pointer: coarse)').matches;
 }
 
+/** Reconstruye la orden desde la API cuando no está guardada en esta pestaña. */
+async function fetchOrderForReturn(orderId: string): Promise<PendingOrder | null> {
+  const res = await fetch(`/api/orders/${orderId}/status`);
+  const json = await res.json();
+  if (!json.ok) return null;
+  return {
+    orderId: json.data.orderId,
+    initPoint: null,
+    qrData: null,
+    totalAmountCents: json.data.totalAmountCents,
+    numbers: json.data.numbers,
+    expiresAt: json.data.expiresAt,
+  };
+}
+
 export function RaffleApp({
   raffleName,
   startNumber,
   totalNumbers,
   unitPriceCents,
   reservationMinutes,
+  maxNumbersPerOrder,
+  initialOrderId,
 }: RaffleAppProps) {
   const [grid, setGrid] = useState<GridData>({ sold: [], reserved: [] });
   const [selection, setSelection] = useState<SelectionState>(EMPTY_SELECTION);
@@ -55,6 +82,8 @@ export function RaffleApp({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [order, setOrder] = useState<PendingOrder | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isOrderFinished, setIsOrderFinished] = useState(false);
   const isTouch = useSyncExternalStore(subscribeToPointerType, getIsCoarsePointer, () => false);
 
   const sold = useMemo(() => new Set(grid.sold), [grid.sold]);
@@ -96,6 +125,29 @@ export function RaffleApp({
     };
   }, [refreshGrid]);
 
+  // Restaura la compra en curso: al volver de Mercado Pago (?order=) o al
+  // recargar la página con un QR pendiente.
+  useEffect(() => {
+    let active = true;
+    const restore = async () => {
+      const stored = loadPendingOrder(sessionStorage);
+      let restored = stored;
+      if (initialOrderId && stored?.orderId !== initialOrderId) {
+        restored = await fetchOrderForReturn(initialOrderId).catch(() => null);
+      }
+      if (initialOrderId) window.history.replaceState(null, '', window.location.pathname);
+      if (!active || !restored) return;
+      setOrder(restored);
+      setIsOrderFinished(false);
+      setIsModalOpen(true);
+    };
+    const timer = setTimeout(restore, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [initialOrderId]);
+
   const handleNumberClick = useCallback(
     (n: number, modifiers: ClickModifiers) => {
       setSubmitError(null);
@@ -106,7 +158,9 @@ export function RaffleApp({
 
   const nameValid = isValidName(name);
   const contactValid = isValidContact(contact);
-  const canSubmit = selection.selected.length > 0 && nameValid && contactValid && !isSubmitting;
+  const isOverLimit = selection.selected.length > maxNumbersPerOrder;
+  const canSubmit =
+    selection.selected.length > 0 && !isOverLimit && nameValid && contactValid && !isSubmitting;
   const totalAmountCents = unitPriceCents * selection.selected.length;
 
   const handleSubmit = async () => {
@@ -129,7 +183,10 @@ export function RaffleApp({
         refreshGrid();
         return;
       }
+      savePendingOrder(sessionStorage, json.data);
       setOrder(json.data);
+      setIsOrderFinished(false);
+      setIsModalOpen(true);
       setSelection(EMPTY_SELECTION);
       refreshGrid();
     } catch {
@@ -140,14 +197,27 @@ export function RaffleApp({
   };
 
   const handleModalClose = useCallback(() => {
-    setOrder(null);
+    setIsModalOpen(false);
+    if (isOrderFinished) setOrder(null);
     refreshGrid();
-  }, [refreshGrid]);
+  }, [isOrderFinished, refreshGrid]);
+
+  const handleStatusChange = useCallback(
+    (status: ModalStatus) => {
+      refreshGrid();
+      if (isFinalStatus(status)) {
+        clearPendingOrder(sessionStorage);
+        setIsOrderFinished(true);
+      }
+    },
+    [refreshGrid],
+  );
 
   const soldCount = grid.sold.length;
   const availableCount = totalNumbers - soldCount - grid.reserved.length;
   const soldPercent = Math.round((soldCount / totalNumbers) * 100);
   const hasSelection = selection.selected.length > 0;
+  const showPendingBanner = order !== null && !isModalOpen && !isOrderFinished;
 
   return (
     <div className="flex flex-1 flex-col bg-gradient-to-b from-violet-50 via-white to-rose-50">
@@ -184,6 +254,22 @@ export function RaffleApp({
             <p className="mt-1.5 text-xs text-slate-400">{soldPercent}% vendido</p>
           </div>
         </header>
+
+        {showPendingBanner && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-800 ring-1 ring-amber-200">
+            <span>
+              Tenés una compra en curso ({order.numbers.length === 1 ? 'número' : 'números'}{' '}
+              <strong>{order.numbers.join(', ')}</strong>).
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(true)}
+              className="rounded-xl bg-amber-500 px-4 py-2 font-semibold text-white transition hover:bg-amber-600"
+            >
+              Ver el pago
+            </button>
+          </div>
+        )}
 
         {/* Cómo participar */}
         <section className="mt-10 rounded-2xl bg-white/80 p-6 shadow-sm ring-1 ring-violet-100 backdrop-blur">
@@ -364,6 +450,13 @@ export function RaffleApp({
               </button>
             </div>
 
+            {isOverLimit && (
+              <p className="mt-2 rounded-lg bg-amber-400/20 px-3 py-2 text-sm font-medium text-amber-200">
+                Podés comprar hasta {maxNumbersPerOrder} números por vez. Quitá{' '}
+                {selection.selected.length - maxNumbersPerOrder} para continuar.
+              </p>
+            )}
+
             {submitError && (
               <p className="mt-2 rounded-lg bg-rose-500/20 px-3 py-2 text-sm font-medium text-rose-200">
                 {submitError}
@@ -373,7 +466,13 @@ export function RaffleApp({
         </div>
       </div>
 
-      {order && <PaymentModal order={order} onClose={handleModalClose} onPaid={refreshGrid} />}
+      {order && isModalOpen && (
+        <PaymentModal
+          order={order}
+          onClose={handleModalClose}
+          onStatusChange={handleStatusChange}
+        />
+      )}
     </div>
   );
 }
