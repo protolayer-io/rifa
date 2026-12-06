@@ -33,6 +33,7 @@ import { OtherPaymentMethods } from './OtherPaymentMethods';
 import { TransferModal, type TransferOrder } from './TransferModal';
 import type { RaffleUpdate } from '@/lib/updates-types';
 import { RaffleUpdates } from './RaffleUpdates';
+import { DonationSection } from './DonationSection';
 
 interface RaffleAppProps {
   raffleName: string;
@@ -53,6 +54,8 @@ interface RaffleAppProps {
   isTransferEnabled?: boolean;
   /** Novedades de la causa, de la más nueva a la más vieja. */
   updates?: RaffleUpdate[];
+  /** Mostrar "Doná lo que quieras". */
+  isDonationEnabled?: boolean;
   startNumber: number;
   totalNumbers: number;
   unitPriceCents: number;
@@ -106,6 +109,7 @@ export function RaffleApp({
   paymentMethods = [],
   isTransferEnabled = false,
   updates = [],
+  isDonationEnabled = false,
   startNumber,
   totalNumbers,
   unitPriceCents,
@@ -245,6 +249,15 @@ export function RaffleApp({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  // La donación usa el mismo cobro y la misma ventana que una compra.
+  const handleDonationCreated = (donation: unknown) => {
+    const created = donation as PendingOrder;
+    savePendingOrder(sessionStorage, created);
+    setOrder(created);
+    setIsOrderFinished(false);
+    setIsModalOpen(true);
   };
 
   const handleModalClose = useCallback(() => {
@@ -400,6 +413,7 @@ export function RaffleApp({
           </div>
         </section>
 
+        {isDonationEnabled && <DonationSection onCreated={handleDonationCreated} />}
         <OtherPaymentMethods methods={paymentMethods} />
 
         <section

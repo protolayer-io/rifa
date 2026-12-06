@@ -170,8 +170,8 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   await expect(page.getByText('✅ Guardado.')).toBeVisible();
   await page.goto('/');
   await page.getByRole('button', { name: 'Número 12', exact: true }).click();
-  await page.getByLabel('Tu nombre').fill('Luis Pérez');
-  await page.getByLabel('Email o teléfono').fill('luis@example.com');
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Luis Pérez');
+  await page.getByLabel('Email o teléfono', { exact: true }).fill('luis@example.com');
   await page.getByRole('button', { name: 'Pagar por transferencia u otro medio' }).click();
   const reserva = page.getByRole('dialog', { name: /esperando tu pago/ });
   await expect(reserva.getByText(/Código de tu orden/)).toBeVisible();
@@ -185,6 +185,22 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   await expect(fila.getByText('Pagada (manual)')).toBeVisible();
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Número 12, vendido' })).toBeVisible();
+
+  // Donaciones: la sección valida el monto; el panel puede ocultarla
+  await page.goto('/');
+  const dona = page.getByRole('region', { name: 'Doná lo que quieras' });
+  await expect(dona.getByRole('group', { name: 'Monto' }).getByRole('button', { name: /5\.000/ })).toHaveAttribute('aria-pressed', 'true');
+  await dona.getByRole('button', { name: 'Otro' }).click();
+  await dona.getByLabel('Otro monto en pesos').fill('50');
+  await dona.getByLabel('Donación anónima').check();
+  await dona.getByRole('button', { name: /^Donar/ }).click();
+  await expect(dona.getByRole('alert')).toContainText('al menos');
+  await page.goto('/admin');
+  const saved = page.waitForResponse((res) => res.url().endsWith('/api/admin/donations'));
+  await page.getByLabel(/Doná lo que quieras/).uncheck();
+  expect((await saved).ok()).toBe(true);
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Doná lo que quieras' })).toHaveCount(0);
 
   // Mercado Pago: muestra la cuenta conectada y el vencimiento del permiso
   await page.goto('/admin');

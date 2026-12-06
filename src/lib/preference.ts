@@ -31,6 +31,7 @@ export function isPublicBaseUrl(url: string | undefined): url is string {
 }
 
 export function paymentTitle(raffleName: string, numbers: number[]): string {
+  if (numbers.length === 0) return `${raffleName} — donación`;
   return numbers.length === 1
     ? `${raffleName} — número ${numbers[0]}`
     : `${raffleName} — números ${numbers.join(', ')}`;

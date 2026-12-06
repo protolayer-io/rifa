@@ -9,6 +9,8 @@ export interface AdminStats {
   revenueCents: number;
   /** Cobrado en órdenes en conflicto (pendiente de resolver o devolver). */
   conflictCents: number;
+  /** Parte de lo cobrado que son donaciones (sin números). */
+  donationsCents: number;
 }
 
 function sumByStatus(orders: Order[], status: Order['status']): number {
@@ -29,5 +31,6 @@ export function computeAdminStats(
     available: totalNumbers - grid.sold.length - grid.reserved.length,
     revenueCents: sumByStatus(orders, 'paid'),
     conflictCents: sumByStatus(orders, 'conflict'),
+    donationsCents: sumByStatus(orders.filter((o) => o.kind === 'donation'), 'paid'),
   };
 }

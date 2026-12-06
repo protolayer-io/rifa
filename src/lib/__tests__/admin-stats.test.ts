@@ -8,6 +8,7 @@ function order(status: Order['status'], totalAmountCents: number): Order {
     buyerName: 'Ana',
     buyerContact: 'ana@example.com',
     status,
+    kind: 'numbers',
     paymentKind: 'mercadopago',
     unitPriceCents: totalAmountCents,
     totalAmountCents,
@@ -35,6 +36,7 @@ describe('computeAdminStats', () => {
       available: 6,
       revenueCents: 1500,
       conflictCents: 700,
+      donationsCents: 0,
     });
   });
 });
