@@ -31,6 +31,8 @@ import { RaffleDrawInfo } from './RaffleDrawInfo';
 import type { PaymentMethod } from '@/lib/payment-methods-types';
 import { OtherPaymentMethods } from './OtherPaymentMethods';
 import { TransferModal, type TransferOrder } from './TransferModal';
+import type { RaffleUpdate } from '@/lib/updates-types';
+import { RaffleUpdates } from './RaffleUpdates';
 
 interface RaffleAppProps {
   raffleName: string;
@@ -49,6 +51,8 @@ interface RaffleAppProps {
   paymentMethods?: PaymentMethod[];
   /** Ofrecer "Pagar por transferencia u otro medio" en el carrito. */
   isTransferEnabled?: boolean;
+  /** Novedades de la causa, de la más nueva a la más vieja. */
+  updates?: RaffleUpdate[];
   startNumber: number;
   totalNumbers: number;
   unitPriceCents: number;
@@ -101,6 +105,7 @@ export function RaffleApp({
   isDrawToday = false,
   paymentMethods = [],
   isTransferEnabled = false,
+  updates = [],
   startNumber,
   totalNumbers,
   unitPriceCents,
@@ -304,6 +309,7 @@ export function RaffleApp({
         <RaffleDrawInfo draw={draw} isSalesClosed={isSalesClosed} isDrawToday={isDrawToday} />
         <RaffleGallery images={images} raffleName={raffleName} />
         <RaffleStorySection story={story} />
+        <RaffleUpdates updates={updates} raffleName={raffleName} shareUrl={shareUrl} />
 
         {showPendingBanner && (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-800 ring-1 ring-amber-200">
