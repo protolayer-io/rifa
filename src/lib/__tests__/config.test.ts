@@ -93,6 +93,14 @@ describe('getConfig', () => {
     expect(() => getConfig()).toThrow(/Configuración inválida/);
   });
 
+  test('una variable vacía usa el valor por defecto', () => {
+    process.env.RAFFLE_NAME = '';
+    process.env.RAFFLE_TOTAL_NUMBERS = '';
+    const config = getConfig();
+    expect(config.raffleName).toBe('Rifa Solidaria');
+    expect(config.totalNumbers).toBe(100);
+  });
+
   test('rechaza un RAFFLE_START_NUMBER negativo', () => {
     process.env.RAFFLE_START_NUMBER = '-5';
     expect(() => getConfig()).toThrow(/Configuración inválida/);

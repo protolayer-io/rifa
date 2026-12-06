@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { LoginForm } from '@/components/LoginForm';
 import { getAdminSession } from '@/lib/admin-session';
 import { currentRaffleName } from '@/lib/raffle';
+import { getCurrentSetupProgress } from '@/lib/setup-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,5 +15,10 @@ export function generateMetadata() {
 
 export default async function LoginPage() {
   if (await getAdminSession()) redirect('/admin');
-  return <LoginForm raffleName={currentRaffleName()} />;
+  return (
+    <LoginForm
+      raffleName={currentRaffleName()}
+      showSetupLink={!getCurrentSetupProgress().hasAccount}
+    />
+  );
 }

@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "setup:qr": "node scripts/setup-mp-pos.mjs",
-    "admin:reset-password": "node scripts/admin-reset-password.mjs"
+    "admin:reset-password": "node scripts/admin-reset-password.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
@@ -22,6 +23,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^20",
