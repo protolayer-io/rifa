@@ -17,7 +17,14 @@ deja nombre y contacto, escanea el QR y ve la confirmación del pago en vivo.
 - Pago con **QR interoperable** (lo escanean la app de Mercado Pago y las apps
   de los bancos), con fallback automático a Checkout Pro + botón para pagar
   desde el mismo celular.
-- Confirmación en tiempo real: webhook firmado + polling de respaldo.
+- Confirmación en tiempo real: webhook firmado (responde 5xx ante fallos
+  transitorios para que Mercado Pago reintente) + polling de respaldo.
+- Reconciliación automática: cada 2 minutos el servidor busca en Mercado Pago
+  pagos aprobados de órdenes vencidas en la última hora, por si se perdió el
+  webhook y el comprador cerró la página.
+- Checkout Pro sin medios offline (Rapipago, Pago Fácil, cajeros) y en modo
+  binario: el pago se aprueba o rechaza en el momento, nunca con la reserva
+  vencida.
 - Panel `/admin` protegido con clave: ventas, recaudación, cancelaciones y
   registro de ventas manuales (efectivo/transferencia).
 - `GET /api/health` para diagnosticar la configuración del deploy sin exponer
