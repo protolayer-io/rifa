@@ -24,6 +24,8 @@ import { PaymentModal } from './PaymentModal';
 import { RaffleGallery } from './RaffleGallery';
 import { ShareLinks } from './ShareLinks';
 import type { RaffleImage } from '@/lib/images-types';
+import type { RaffleStory } from '@/lib/story-types';
+import { RaffleStorySection } from './RaffleStorySection';
 
 interface RaffleAppProps {
   raffleName: string;
@@ -33,6 +35,7 @@ interface RaffleAppProps {
   shareUrl?: string | null;
   /** Fotos de la causa, en orden (la primera es la principal). */
   images?: RaffleImage[];
+  story?: RaffleStory;
   startNumber: number;
   totalNumbers: number;
   unitPriceCents: number;
@@ -79,6 +82,7 @@ export function RaffleApp({
   raffleDescription = null,
   shareUrl = null,
   images = [],
+  story = { beneficiaryName: null, beneficiaryAge: null, beneficiaryLocation: null, story: null, highlight: null },
   startNumber,
   totalNumbers,
   unitPriceCents,
@@ -272,6 +276,7 @@ export function RaffleApp({
         </header>
 
         <RaffleGallery images={images} raffleName={raffleName} />
+        <RaffleStorySection story={story} />
 
         {showPendingBanner && (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-800 ring-1 ring-amber-200">

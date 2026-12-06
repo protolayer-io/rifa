@@ -2,18 +2,21 @@
 
 import type { RaffleSettings } from '@/lib/settings';
 import type { RaffleImage } from '@/lib/images-types';
+import { hasStory, type RaffleStory } from '@/lib/story-types';
 import { ImagesManager } from '../ImagesManager';
+import { StoryForm } from '../StoryForm';
 import { RaffleSettingsForm } from '../RaffleSettingsForm';
 
 interface RaffleStepProps {
   settings: RaffleSettings | null;
   images: RaffleImage[];
+  story: RaffleStory;
   onBack: () => void;
   onDone: () => void;
 }
 
 /** Paso 2: datos de la rifa, con el número final calculado en vivo. */
-export function RaffleStep({ settings, images, onBack, onDone }: RaffleStepProps) {
+export function RaffleStep({ settings, images, story, onBack, onDone }: RaffleStepProps) {
   return (
     <div className="space-y-4">
       <div>
@@ -29,6 +32,12 @@ export function RaffleStep({ settings, images, onBack, onDone }: RaffleStepProps
         </summary>
         <div className="mt-3">
           <ImagesManager initial={images} />
+        </div>
+      </details>
+      <details className="rounded-2xl border border-slate-200 p-4" open={hasStory(story)}>
+        <summary className="cursor-pointer font-medium text-slate-700">📝 La historia (opcional)</summary>
+        <div className="mt-3">
+          <StoryForm initial={story} />
         </div>
       </details>
       <RaffleSettingsForm

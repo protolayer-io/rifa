@@ -8,7 +8,9 @@ import { parseNumbersInput } from '@/lib/parse-numbers';
 import type { MpOutcome, MpStatus } from '@/lib/mp-status';
 import type { RaffleSettings } from '@/lib/settings';
 import type { RaffleImage } from '@/lib/images-types';
+import type { RaffleStory } from '@/lib/story-types';
 import { ImagesSection } from './admin/ImagesSection';
+import { StorySection } from './admin/StorySection';
 import { MercadoPagoSection } from './admin/MercadoPagoSection';
 import { PasswordSection } from './admin/PasswordSection';
 import { RaffleSettingsSection } from './admin/RaffleSettingsSection';
@@ -41,6 +43,7 @@ interface AdminPanelProps {
   /** False si entró el dueño con ADMIN_KEY (no hay contraseña que cambiar). */
   canChangePassword?: boolean;
   images?: RaffleImage[];
+  story?: RaffleStory;
 }
 
 export function AdminPanel({
@@ -52,6 +55,7 @@ export function AdminPanel({
   mpOutcome = null,
   canChangePassword = false,
   images = [],
+  story = { beneficiaryName: null, beneficiaryAge: null, beneficiaryLocation: null, story: null, highlight: null },
 }: AdminPanelProps) {
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -390,6 +394,7 @@ export function AdminPanel({
           <div className="space-y-6">
             <RaffleSettingsSection settings={settings} />
             <ImagesSection images={images} />
+            <StorySection story={story} />
           </div>
           <div className="space-y-6">
             <MercadoPagoSection status={mpStatus} outcome={mpOutcome} />

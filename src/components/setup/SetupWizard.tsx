@@ -8,6 +8,7 @@ import type { SetupStep } from '@/lib/setup-steps';
 import { AccountStep } from './AccountStep';
 import { MercadoPagoStep } from './MercadoPagoStep';
 import type { RaffleImage } from '@/lib/images-types';
+import type { RaffleStory } from '@/lib/story-types';
 import { RaffleStep } from './RaffleStep';
 import { ReviewStep } from './ReviewStep';
 import { StepIndicator } from './StepIndicator';
@@ -18,10 +19,11 @@ interface SetupWizardProps {
   mpStatus: MpStatus;
   mpOutcome: MpOutcome;
   images?: RaffleImage[];
+  story: RaffleStory;
 }
 
 /** Asistente de configuración: retoma en el primer paso sin completar. */
-export function SetupWizard({ progress, settings, mpStatus, mpOutcome, images = [] }: SetupWizardProps) {
+export function SetupWizard({ progress, settings, mpStatus, mpOutcome, images = [], story }: SetupWizardProps) {
   // Si vuelve de Mercado Pago con un error, se queda en el paso 3 para reintentar.
   const [step, setStep] = useState<SetupStep>(
     mpOutcome && mpOutcome !== 'conectado' && progress.hasSettings ? 3 : progress.step,
@@ -45,7 +47,7 @@ export function SetupWizard({ progress, settings, mpStatus, mpOutcome, images = 
             />
           )}
           {step === 2 && (
-            <RaffleStep settings={settings} images={images} onBack={() => setStep(1)} onDone={reload} />
+            <RaffleStep settings={settings} images={images} story={story} onBack={() => setStep(1)} onDone={reload} />
           )}
           {step === 3 && (
             <MercadoPagoStep

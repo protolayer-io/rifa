@@ -147,6 +147,23 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 8,
+    name: 'historia de la causa',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE raffle_story (
+          id                   INTEGER PRIMARY KEY CHECK (id = 1),
+          beneficiary_name     TEXT,
+          beneficiary_age      INTEGER,
+          beneficiary_location TEXT,
+          story                TEXT,
+          highlight            TEXT,
+          updated_at           TEXT NOT NULL
+        );
+      `);
+    },
+  },
 ];
 
 export function latestVersion(migrations: Migration[] = MIGRATIONS): number {
