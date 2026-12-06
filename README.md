@@ -49,14 +49,34 @@ npm run dev             # http://localhost:3000
 
 ### Credenciales de Mercado Pago
 
+El organizador conecta **su propia cuenta** con el botón "Conectar con Mercado
+Pago" del asistente (OAuth): los cobros entran directo a su cuenta y nadie
+copia credenciales. Para eso, el dueño del sitio crea **una sola vez** una
+aplicación:
+
 1. Entrá a [Tus integraciones](https://www.mercadopago.com.ar/developers/panel/app)
    y creá una aplicación (tipo *Pagos online*, solución *Checkout Pro*).
-2. Copiá el **Access Token** y la **Public Key** (usá las credenciales de
-   prueba para testear y las de producción para cobrar de verdad).
-3. En la sección **Webhooks** de la aplicación configurá la URL
+2. En **Detalles de la aplicación**:
+   - **URL de redirección:** `https://TU-DOMINIO/api/mercadopago/oauth/callback`
+     (tiene que coincidir exactamente con `APP_BASE_URL`);
+   - activá **PKCE**;
+   - pedí los permisos `offline_access`, `read` y `write` (sin `offline_access`
+     el permiso no se puede renovar y vence a los 180 días).
+3. Copiá el **Client ID** (número de la aplicación) en `MP_CLIENT_ID` y el
+   **Client Secret** en `MP_CLIENT_SECRET`.
+4. Generá `ENCRYPTION_KEY` con `openssl rand -base64 32`: cifra los tokens de
+   la cuenta conectada en la base. Si la cambiás, hay que volver a conectar.
+5. En la sección **Webhooks** de la aplicación configurá la URL
    `https://TU-DOMINIO/api/webhooks/mercadopago` para el evento **Pagos**, y
    copiá la **clave secreta** generada en `MP_WEBHOOK_SECRET`.
-4. Completá el `.env` (ver `.env.example`, cada variable está comentada).
+
+El token de la cuenta conectada dura 180 días. El sitio lo renueva solo una
+vez por día cuando le faltan menos de 30; si falla, el panel pide volver a
+conectar.
+
+**Deploys anteriores al asistente:** si definís `MP_ACCESS_TOKEN`, el sitio
+cobra con ese token mientras no haya una cuenta conectada (el paso 3 del
+asistente se marca como hecho).
 
 Sin URL pública el sitio funciona igual: el estado del pago se detecta por
 polling contra la API de Mercado Pago cada pocos segundos.
@@ -105,7 +125,7 @@ opción documentada es **Railway**.
    | `APP_BASE_URL` | La URL pública, ej. `https://rifa.tudominio.com` |
    | `SETUP_CODE` | Código para que el organizador cree su cuenta en `/configurar`: `openssl rand -base64 12` |
    | `ADMIN_KEY` | Clave de emergencia del dueño: `openssl rand -base64 32` |
-   | `MP_ACCESS_TOKEN`, `NEXT_PUBLIC_MP_PUBLIC_KEY`, `MP_WEBHOOK_SECRET` | Ver [Credenciales de Mercado Pago](#credenciales-de-mercado-pago) |
+   | `MP_CLIENT_ID`, `MP_CLIENT_SECRET`, `ENCRYPTION_KEY`, `MP_WEBHOOK_SECRET` | Ver [Credenciales de Mercado Pago](#credenciales-de-mercado-pago) |
    | `TRUSTED_PROXY_HOPS` | `1` (el proxy de Railway). `2` si además ponés Cloudflare delante |
    | `RAFFLE_*`, `RESERVATION_MINUTES`, `MAX_NUMBERS_PER_ORDER` | Datos de la rifa (ver `.env.example`) |
 

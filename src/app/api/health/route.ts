@@ -1,6 +1,7 @@
 import { fail, ok, requireAdmin } from '@/lib/api';
 import { getConfig } from '@/lib/config';
 import { getLastQrError } from '@/lib/mercadopago';
+import { getMpStatus, missingOAuthVariables } from '@/lib/mp-connection';
 import { getCurrentRaffle } from '@/lib/raffle';
 import { checkDatabaseStorage } from '@/lib/storage-check';
 
@@ -26,6 +27,8 @@ export async function GET(request: Request) {
       isPublished: Boolean(raffle?.publishedAt),
       hasMpAccessToken: Boolean(config.mpAccessToken),
       hasMpPublicKey: Boolean(config.mpPublicKey),
+      mercadoPago: getMpStatus().kind,
+      hasOAuthApp: missingOAuthVariables().length === 0,
       hasWebhookSecret: Boolean(config.mpWebhookSecret),
       hasAdminKey: Boolean(config.adminKey),
       appBaseUrl: config.appBaseUrl ?? null,

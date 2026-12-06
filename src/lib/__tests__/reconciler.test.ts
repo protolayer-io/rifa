@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 const reconcile = vi.fn();
 const config = { mpAccessToken: 'TEST-token' as string | undefined };
 
-vi.mock('../config', () => ({ getConfig: () => config }));
+vi.mock('../mp-connection', () => ({ getActiveAccessToken: () => config.mpAccessToken ?? null }));
 vi.mock('../db', () => ({ getDb: () => ({}) }));
 vi.mock('../mercadopago', () => ({ findApprovedPaymentByOrder: vi.fn() }));
 vi.mock('../payments', () => ({
@@ -43,7 +43,7 @@ describe('startPaymentReconciler', () => {
     expect(reconcile).toHaveBeenCalledTimes(2);
   });
 
-  test('no arranca sin MP_ACCESS_TOKEN', async () => {
+  test('no consulta Mercado Pago mientras no haya una cuenta conectada', async () => {
     config.mpAccessToken = undefined;
 
     startPaymentReconciler();

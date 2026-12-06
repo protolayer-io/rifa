@@ -1,6 +1,6 @@
-import { getConfig } from './config';
 import { getDb } from './db';
 import { findApprovedPaymentByOrder } from './mercadopago';
+import { getActiveAccessToken } from './mp-connection';
 import { reconcileRecentlyExpired } from './payments';
 
 const INTERVAL_MS = 2 * 60_000;
@@ -17,12 +17,11 @@ declare global {
  */
 export function startPaymentReconciler(): void {
   if (globalThis.__rifaReconciler) return;
-  const config = getConfig();
-  if (!config.mpAccessToken) return;
 
   let isRunning = false;
   const tick = async () => {
-    if (isRunning) return;
+    // La cuenta se puede conectar o desconectar con el sitio andando.
+    if (isRunning || !getActiveAccessToken()) return;
     isRunning = true;
     try {
       const recovered = await reconcileRecentlyExpired(getDb(), findApprovedPaymentByOrder, {

@@ -103,6 +103,27 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 5,
+    name: 'cuenta de Mercado Pago conectada por OAuth (tokens cifrados)',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE mp_accounts (
+          id                INTEGER PRIMARY KEY CHECK (id = 1),
+          user_id           TEXT NOT NULL,
+          nickname          TEXT,
+          email             TEXT,
+          public_key        TEXT,
+          access_token_enc  TEXT NOT NULL,
+          refresh_token_enc TEXT NOT NULL,
+          expires_at        TEXT NOT NULL,
+          connected_at      TEXT NOT NULL,
+          refreshed_at      TEXT,
+          refresh_error     TEXT
+        );
+      `);
+    },
+  },
 ];
 
 export function latestVersion(migrations: Migration[] = MIGRATIONS): number {
