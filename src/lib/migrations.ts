@@ -181,6 +181,24 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 10,
+    name: 'otras formas de ayudar (medios de pago)',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE payment_methods (
+          id           TEXT PRIMARY KEY,
+          position     INTEGER NOT NULL,
+          region       TEXT NOT NULL,
+          kind         TEXT NOT NULL,
+          holder       TEXT,
+          instructions TEXT,
+          fields_json  TEXT NOT NULL,
+          created_at   TEXT NOT NULL
+        );
+      `);
+    },
+  },
 ];
 
 export function latestVersion(migrations: Migration[] = MIGRATIONS): number {
