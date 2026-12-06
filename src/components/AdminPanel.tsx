@@ -58,6 +58,7 @@ interface AdminPanelProps {
   paymentMethods?: PaymentMethod[];
   transfer?: TransferSettings;
   updates?: RaffleUpdate[];
+  isDonationEnabled?: boolean;
 }
 
 export function AdminPanel({
@@ -75,6 +76,7 @@ export function AdminPanel({
   paymentMethods = [],
   transfer = { enabled: false, reservationHours: 24, receiptWhatsapp: null },
   updates = [],
+  isDonationEnabled = true,
 }: AdminPanelProps) {
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -259,6 +261,7 @@ export function AdminPanel({
             raffleName={raffleName}
             shareUrl={shareUrl}
             description={settings?.raffleDescription ?? null}
+            isDonationEnabled={isDonationEnabled}
           />
         </div>
 
@@ -276,6 +279,9 @@ export function AdminPanel({
                 ['Reservados', String(data.stats.reserved)],
                 ['Disponibles', String(data.stats.available)],
                 ['Recaudado', formatArs(data.stats.revenueCents)],
+                ...(data.stats.donationsCents > 0
+                  ? [['De eso, en donaciones', formatArs(data.stats.donationsCents)]]
+                  : []),
                 ...(data.stats.conflictCents > 0
                   ? [['⚠ Cobrado en conflicto', formatArs(data.stats.conflictCents)]]
                   : []),
@@ -378,7 +384,9 @@ export function AdminPanel({
                           : STATUS_BADGES[order.status];
                     return (
                       <tr key={order.id} className="text-slate-700">
-                        <td className="px-4 py-3 font-semibold">{order.numbers.join(', ')}</td>
+                        <td className="px-4 py-3 font-semibold">
+                          {order.kind === 'donation' ? '💝 Donación' : order.numbers.join(', ')}
+                        </td>
                         <td className="px-4 py-3">{order.buyerName}</td>
                         <td className="px-4 py-3 text-slate-500">{order.buyerContact}</td>
                         <td className="px-4 py-3">{formatArs(order.totalAmountCents)}</td>

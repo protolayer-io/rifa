@@ -3,16 +3,24 @@
 import { useState } from 'react';
 import { ShareLinks } from '../ShareLinks';
 import { Card, Notice } from './Card';
+import { DonationsToggle } from './DonationsToggle';
 
 interface SalesSectionProps {
   isPublished: boolean;
   raffleName: string;
   shareUrl: string | null;
   description?: string | null;
+  isDonationEnabled?: boolean;
 }
 
 /** Estado de las ventas (pausar / reanudar) y link para compartir. */
-export function SalesSection({ isPublished, raffleName, shareUrl, description = null }: SalesSectionProps) {
+export function SalesSection({
+  isPublished,
+  raffleName,
+  shareUrl,
+  description = null,
+  isDonationEnabled = true,
+}: SalesSectionProps) {
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -65,6 +73,7 @@ export function SalesSection({ isPublished, raffleName, shareUrl, description = 
           <Notice tone="error">{error}</Notice>
         </div>
       )}
+      <DonationsToggle initial={isDonationEnabled} />
       <div className="mt-5">
         <p className="mb-2 text-sm font-medium text-slate-700">Link para compartir</p>
         <ShareLinks url={shareUrl} raffleName={raffleName} description={description} />

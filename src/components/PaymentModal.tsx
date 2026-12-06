@@ -34,6 +34,7 @@ function formatCountdown(totalSeconds: number): string {
 }
 
 function numbersLabel(numbers: number[]): string {
+  if (numbers.length === 0) return 'Donación';
   return numbers.length === 1 ? `Número ${numbers[0]}` : `Números ${numbers.join(', ')}`;
 }
 
@@ -202,7 +203,9 @@ export function PaymentModal({ order, onClose, onStatusChange, share }: PaymentM
             </div>
             <h2 className="text-3xl font-extrabold text-slate-800">¡Pago recibido!</h2>
             <p className="text-slate-600">
-              {order.numbers.length === 1 ? (
+              {order.numbers.length === 0 ? (
+                <>¡Gracias por tu donación! Tu aporte ya llegó.</>
+              ) : order.numbers.length === 1 ? (
                 <>
                   El número <strong>{order.numbers[0]}</strong> quedó registrado a tu nombre.
                 </>
@@ -213,7 +216,9 @@ export function PaymentModal({ order, onClose, onStatusChange, share }: PaymentM
                 </>
               )}
             </p>
-            <p className="text-sm text-slate-500">¡Muchísima suerte en el sorteo! 🍀</p>
+            {order.numbers.length > 0 && (
+              <p className="text-sm text-slate-500">¡Muchísima suerte en el sorteo! 🍀</p>
+            )}
             {share && (
               <div className="w-full rounded-2xl bg-violet-50 p-4">
                 <p className="mb-3 text-sm font-medium text-slate-700">

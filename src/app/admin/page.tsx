@@ -9,6 +9,7 @@ import { getDraw, getWinner } from '@/lib/draw';
 import { listPaymentMethods } from '@/lib/payment-methods';
 import { getTransferSettings } from '@/lib/transfers';
 import { listUpdates } from '@/lib/updates';
+import { getDonationSettings } from '@/lib/donations';
 import { getMpStatus } from '@/lib/mp-connection';
 import { parseMpOutcome } from '@/lib/mp-status';
 import { getRaffleSettings } from '@/lib/settings';
@@ -50,6 +51,7 @@ export default async function AdminPage({
       paymentMethods={listPaymentMethods(getDb())}
       transfer={getTransferSettings(getDb())}
       updates={listUpdates(getDb())}
+      isDonationEnabled={getDonationSettings(getDb()).enabled}
     />
   );
 }

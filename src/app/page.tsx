@@ -8,6 +8,7 @@ import { getDraw, isDrawToday, isSalesClosedByDraw } from "@/lib/draw";
 import { listPaymentMethods } from "@/lib/payment-methods";
 import { isTransferEnabled } from "@/lib/transfers";
 import { listUpdates } from "@/lib/updates";
+import { getDonationSettings } from "@/lib/donations";
 import { parseOrderIdParam } from "@/lib/order-id";
 import { currentRaffleName, getPublishedRaffle } from "@/lib/raffle";
 
@@ -35,6 +36,7 @@ export default async function Home({
       paymentMethods={listPaymentMethods(getDb())}
       isTransferEnabled={isTransferEnabled(getDb())}
       updates={listUpdates(getDb())}
+      isDonationEnabled={getDonationSettings(getDb()).enabled}
       startNumber={raffle.startNumber}
       totalNumbers={raffle.totalNumbers}
       unitPriceCents={raffle.unitPriceCents}

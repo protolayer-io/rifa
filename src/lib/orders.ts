@@ -6,12 +6,15 @@ import { normalizeContact } from './validation';
 export type OrderStatus = 'pending' | 'paid' | 'expired' | 'cancelled' | 'conflict';
 /** `transfer`: reservada para pagar por transferencia u otro medio (la confirma el admin). */
 export type PaymentKindOfOrder = 'mercadopago' | 'transfer';
+/** `donation`: aporte sin números ("Doná lo que quieras"). */
+export type OrderKind = 'numbers' | 'donation';
 
 export interface Order {
   id: string;
   buyerName: string;
   buyerContact: string;
   status: OrderStatus;
+  kind: OrderKind;
   paymentKind: PaymentKindOfOrder;
   unitPriceCents: number;
   totalAmountCents: number;
@@ -51,6 +54,7 @@ interface OrderRow {
   buyer_contact: string;
   status: OrderStatus;
   payment_kind: PaymentKindOfOrder;
+  kind: OrderKind;
   unit_price: number;
   total_amount: number;
   numbers_json: string;
@@ -67,6 +71,7 @@ function rowToOrder(row: OrderRow): Order {
     buyerName: row.buyer_name,
     buyerContact: row.buyer_contact,
     status: row.status,
+    kind: row.kind,
     paymentKind: row.payment_kind,
     unitPriceCents: row.unit_price,
     totalAmountCents: row.total_amount,

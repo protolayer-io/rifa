@@ -182,6 +182,10 @@ Ahí podés:
   Zelle, PayPal u otro). La página los muestra agrupados por país, con un
   botón para copiar cada dato. Se publica todo lo que cargues: evitá
   documentos de identidad o datos que no hagan falta para transferir.
+- **Donaciones ("Doná lo que quieras"):** la gente puede aportar sin comprar
+  números ($2.000, $5.000, $10.000 u otro monto, con nombre o anónima), con el
+  mismo QR de Mercado Pago. Suman a lo recaudado, se ven como 💝 Donación en
+  las órdenes y se pueden desactivar desde la tarjeta "Ventas".
 - **Reservas por transferencia:** con la opción activada (y al menos un medio
   cargado), el carrito ofrece "Pagar por transferencia u otro medio". Los
   números quedan reservados las horas que elijas (24 por defecto) con un

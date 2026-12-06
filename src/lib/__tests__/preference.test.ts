@@ -79,3 +79,9 @@ describe('paymentTitle', () => {
     expect(paymentTitle('Rifa', [7, 8])).toBe('Rifa — números 7, 8');
   });
 });
+
+describe('paymentTitle de una donación', () => {
+  test('sin números dice "donación"', () => {
+    expect(paymentTitle('Rifa del Comedor', [])).toBe('Rifa del Comedor — donación');
+  });
+});

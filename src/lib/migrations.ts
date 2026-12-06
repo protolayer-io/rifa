@@ -230,6 +230,20 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 13,
+    name: 'donaciones sin números',
+    up: (db) => {
+      db.exec(`
+        ALTER TABLE orders ADD COLUMN kind TEXT NOT NULL DEFAULT 'numbers';
+        CREATE TABLE donation_settings (
+          id         INTEGER PRIMARY KEY CHECK (id = 1),
+          enabled    INTEGER NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+      `);
+    },
+  },
 ];
 
 export function latestVersion(migrations: Migration[] = MIGRATIONS): number {
