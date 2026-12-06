@@ -147,6 +147,10 @@ Ahí podés:
 2. Toca **Ir a pagar** y aparece un **código QR**. Lo escanea con la app de su
    banco, Mercado Pago u otra billetera. Si está en el celular, toca **Tocá acá
    para pagar**.
+
+   Si alguna vez Mercado Pago no puede generar ese QR, el sitio muestra uno
+   de respaldo que se escanea con la **cámara del celular**: abre la página de
+   pago de Mercado Pago. El mismo modal le explica a la persona qué hacer.
 3. Apenas se acredita el pago, ve **¡Pago recibido!** y sus números quedan a
    su nombre. La plata entra directo a tu cuenta de Mercado Pago.
 
@@ -160,8 +164,14 @@ configuraste).
 
 **Me aparece "⚠ Conflicto" en una venta.** La persona pagó cuando su reserva
 ya había vencido y alguno de sus números lo compró otra persona. Contactala
-para ofrecerle otros números o devolverle la plata desde Mercado Pago, y
-después tocá **Cancelar** en esa venta.
+y elegí una de dos:
+
+- **Le das otros números:** primero tocá **Cancelar** en la venta en
+  conflicto (cierra el caso y libera los números que tuviera; no le asigna
+  números nuevos) y enseguida registrá una **venta manual** a su nombre con
+  todos los números que acordaron.
+- **Le devolvés la plata:** hacé la devolución desde Mercado Pago y después
+  tocá **Cancelar** en esa venta.
 
 **El panel dice "No pudimos renovar el permiso de Mercado Pago".** El permiso
 dura 6 meses y el sitio lo renueva solo. Si alguna vez falla, tocá
