@@ -60,6 +60,19 @@ describe('connectWithAccessToken', () => {
     expect(getMpAccount(db, KEY)).toBeNull();
   });
 
+  test.each([429, 500, 503])(
+    'si Mercado Pago responde %i no culpa a la credencial: pide reintentar',
+    async (status) => {
+      const db = createDb(':memory:');
+      const promise = connectWithAccessToken(db, TOKEN, KEY, profileFetch(status, { message: 'error' }));
+      await expect(promise).rejects.not.toThrow(InvalidAccessTokenError);
+      await expect(
+        connectWithAccessToken(db, TOKEN, KEY, profileFetch(status, { message: 'error' })),
+      ).rejects.toThrow(/intentá de nuevo/);
+      expect(getMpAccount(db, KEY)).toBeNull();
+    },
+  );
+
   test('si Mercado Pago no responde avisa que hay que reintentar', async () => {
     const db = createDb(':memory:');
     const failing = vi.fn(async () => {

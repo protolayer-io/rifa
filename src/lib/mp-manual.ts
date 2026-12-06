@@ -32,13 +32,21 @@ interface ProfileJson {
   email?: string;
 }
 
+const RETRY_MESSAGE = 'No pudimos comunicarnos con Mercado Pago. Esperá un momento e intentá de nuevo.';
+
+/** Demasiados pedidos o Mercado Pago con problemas: el token puede estar bien. */
+function isTemporaryFailure(status: number): boolean {
+  return status === 429 || status >= 500;
+}
+
 async function fetchOwnProfile(token: string, fetchImpl: FetchImpl, apiBase: string): Promise<ProfileJson> {
   let res: Response;
   try {
     res = await fetchImpl(`${apiBase}/users/me`, { headers: { Authorization: `Bearer ${token}` } });
   } catch {
-    throw new Error('No pudimos comunicarnos con Mercado Pago. Esperá un momento e intentá de nuevo.');
+    throw new Error(RETRY_MESSAGE);
   }
+  if (isTemporaryFailure(res.status)) throw new Error(RETRY_MESSAGE);
   const json = (await res.json().catch(() => ({}))) as ProfileJson;
   if (!res.ok || !json.id) {
     throw new InvalidAccessTokenError(

@@ -317,9 +317,16 @@ Sin esta aplicación el sitio funciona igual: el organizador carga su propio
    `https://TU-DOMINIO/api/webhooks/mercadopago` para el evento **Pagos**, y
    copiá la **clave secreta** generada en `MP_WEBHOOK_SECRET`.
 
-El token de la cuenta conectada dura 180 días. El sitio lo renueva solo una
-vez por día cuando le faltan menos de 30; si falla, el panel pide volver a
-conectar.
+**Renovación:**
+
+- **Cuenta conectada con el botón (OAuth):** el permiso dura 180 días. El
+  sitio lo revisa una vez por día y lo renueva solo cuando le faltan menos
+  de 30; si falla, el panel pide volver a conectar.
+- **Cuenta conectada con el Access Token (credenciales propias):** no se
+  renueva automáticamente porque no vence. Sigue funcionando hasta que el
+  organizador renueve o borre esas credenciales en Mercado Pago; en ese caso
+  tiene que pegar el token nuevo en el panel (Mercado Pago → Cambiar las
+  credenciales).
 
 **Deploys anteriores al asistente:** si definís `MP_ACCESS_TOKEN`, el sitio
 cobra con ese token mientras no haya una cuenta conectada (el paso 3 del
