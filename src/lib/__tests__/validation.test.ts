@@ -50,14 +50,3 @@ describe('normalizeContact', () => {
     expect(normalizeContact('(54) 9 11 1234 5678')).toBe('5491112345678');
   });
 });
-
-describe('normalizeContact', () => {
-  test('emails en minúscula y sin espacios', () => {
-    expect(normalizeContact('  Vero@Example.com ')).toBe('vero@example.com');
-  });
-
-  test('teléfonos: solo dígitos, así distintos formatos cuentan como el mismo', () => {
-    expect(normalizeContact('+54 9 11 1234-5678')).toBe('5491112345678');
-    expect(normalizeContact('(54) 9 11 1234 5678')).toBe('5491112345678');
-  });
-});
