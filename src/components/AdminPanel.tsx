@@ -12,6 +12,7 @@ interface AdminData {
 }
 
 const REFRESH_MS = 10_000;
+const LOGIN_PATH = '/admin/login';
 
 const STATUS_BADGES: Record<OrderStatus, { label: string; className: string }> = {
   paid: { label: 'Pagada', className: 'bg-emerald-100 text-emerald-700' },
@@ -22,8 +23,6 @@ const STATUS_BADGES: Record<OrderStatus, { label: string; className: string }> =
 };
 
 export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: string }) {
-  const [key, setKey] = useState('');
-  const [savedKey, setSavedKey] = useState<string | null>(null);
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Separado de `error`: el refresco periódico lo limpia y este no debe perderse.
@@ -36,27 +35,17 @@ export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: str
   const [manualStatus, setManualStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [isSavingManual, setIsSavingManual] = useState(false);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSavedKey(sessionStorage.getItem('rifa-admin-key'));
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const load = useCallback(async (adminKey: string) => {
+  const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/admin/orders', {
-        headers: { Authorization: `Bearer ${adminKey}` },
-      });
+      const res = await fetch('/api/admin/orders');
       const json = await res.json();
       if (!json.ok) {
-        setError(res.status === 401 ? 'Clave incorrecta' : json.error);
-        // 429: demasiados intentos fallidos; se vuelve al login con el aviso.
-        if (res.status === 401 || res.status === 429) {
-          sessionStorage.removeItem('rifa-admin-key');
-          setSavedKey(null);
-          setData(null);
+        // La sesión venció o se cerró desde otro lado: volver al login.
+        if (res.status === 401) {
+          window.location.assign(LOGIN_PATH);
+          return;
         }
+        setError(json.error);
         return;
       }
       setError(null);
@@ -67,24 +56,21 @@ export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: str
   }, []);
 
   useEffect(() => {
-    if (!savedKey) return;
-    const initial = setTimeout(() => load(savedKey), 0);
-    const timer = setInterval(() => load(savedKey), REFRESH_MS);
+    const initial = setTimeout(load, 0);
+    const timer = setInterval(load, REFRESH_MS);
     return () => {
       clearTimeout(initial);
       clearInterval(timer);
     };
-  }, [savedKey, load]);
+  }, [load]);
 
-  const handleLogin = () => {
-    if (!key.trim()) return;
-    sessionStorage.setItem('rifa-admin-key', key.trim());
-    setSavedKey(key.trim());
-    setKey('');
+  const handleLogout = async () => {
+    await fetch('/api/admin/logout', { method: 'POST' }).catch(() => null);
+    window.location.assign(LOGIN_PATH);
   };
 
   const handleManualSale = async () => {
-    if (!savedKey || isSavingManual) return;
+    if (isSavingManual) return;
     const { numbers, invalid } = parseNumbersInput(manualNumbers);
     if (invalid.length > 0) {
       setManualStatus({ ok: false, text: `No entendí: ${invalid.join(', ')}` });
@@ -103,10 +89,7 @@ export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: str
     try {
       const res = await fetch('/api/admin/orders/manual', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${savedKey}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: manualName.trim(),
           contact: manualContact.trim(),
@@ -125,7 +108,7 @@ export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: str
       setManualNumbers('');
       setManualName('');
       setManualContact('');
-      load(savedKey);
+      load();
     } catch {
       setManualStatus({ ok: false, text: 'Error de conexión' });
     } finally {
@@ -134,13 +117,11 @@ export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: str
   };
 
   const handleDownloadBackup = async () => {
-    if (!savedKey || isDownloadingBackup) return;
+    if (isDownloadingBackup) return;
     setIsDownloadingBackup(true);
     setBackupError(null);
     try {
-      const res = await fetch('/api/admin/backup', {
-        headers: { Authorization: `Bearer ${savedKey}` },
-      });
+      const res = await fetch('/api/admin/backup');
       if (!res.ok) {
         const json = await res.json().catch(() => null);
         setBackupError(json?.error ?? 'No se pudo descargar la copia de seguridad');
@@ -162,47 +143,16 @@ export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: str
   };
 
   const handleCancel = async (orderId: string) => {
-    if (!savedKey) return;
     if (!confirm('¿Cancelar esta orden y liberar sus números?')) return;
     try {
-      const res = await fetch(`/api/admin/orders/${orderId}/cancel`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${savedKey}` },
-      });
+      const res = await fetch(`/api/admin/orders/${orderId}/cancel`, { method: 'POST' });
       const json = await res.json();
       setCancelError(json.ok ? null : (json.error ?? 'No se pudo cancelar la orden'));
     } catch {
       setCancelError('Error de conexión: no se pudo cancelar la orden');
     }
-    load(savedKey);
+    load();
   };
-
-  if (!savedKey) {
-    return (
-      <div className="flex flex-1 items-center justify-center bg-gradient-to-b from-violet-50 to-white p-4">
-        <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-lg ring-1 ring-violet-100">
-          <h1 className="text-xl font-bold text-slate-800">Administración</h1>
-          <p className="mt-1 text-sm text-slate-500">Ingresá la clave de administración.</p>
-          <input
-            type="password"
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
-            placeholder="Clave"
-            className="mt-4 w-full rounded-xl border border-violet-100 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-violet-300"
-          />
-          {error && <p className="mt-2 text-sm text-rose-600">{error}</p>}
-          <button
-            type="button"
-            onClick={handleLogin}
-            className="mt-4 w-full rounded-xl bg-gradient-to-r from-violet-600 to-pink-500 px-4 py-3 text-sm font-bold text-white transition hover:opacity-90"
-          >
-            Entrar
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex-1 bg-gradient-to-b from-violet-50 to-white">
@@ -220,11 +170,7 @@ export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: str
             </button>
             <button
               type="button"
-              onClick={() => {
-                sessionStorage.removeItem('rifa-admin-key');
-                setSavedKey(null);
-                setData(null);
-              }}
+              onClick={handleLogout}
               className="text-sm font-medium text-slate-500 hover:text-slate-700"
             >
               Salir
