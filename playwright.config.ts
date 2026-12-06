@@ -78,7 +78,8 @@ export default defineConfig({
       reuseExistingServer: false,
       env: { MOCK_MP_PORT: String(MOCK_MP_PORT) },
     },
-    site(3100, {}),
+    // Sin aplicación OAuth: el organizador carga sus credenciales.
+    site(3100, { MP_API_BASE_URL: `http://localhost:${MOCK_MP_PORT}` }),
     site(3101, OAUTH_SITE_ENV(3101)),
     ...(TAKE_SCREENSHOTS ? [site(3102, OAUTH_SITE_ENV(3102))] : []),
   ],

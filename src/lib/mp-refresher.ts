@@ -1,6 +1,5 @@
-import { getConfig } from './config';
 import { getDb } from './db';
-import { getMpOAuthApp } from './mp-connection';
+import { getEncryptionKey, getMpOAuthApp } from './mp-connection';
 import { refreshMpAccountIfNeeded } from './mp-oauth';
 
 const FIRST_CHECK_MS = 60_000;
@@ -19,10 +18,9 @@ export function startMpTokenRefresher(): void {
 
   const tick = async () => {
     const app = getMpOAuthApp();
-    const { encryptionKey } = getConfig();
-    if (!app || !encryptionKey) return;
+    if (!app) return;
     try {
-      const result = await refreshMpAccountIfNeeded(getDb(), app, encryptionKey);
+      const result = await refreshMpAccountIfNeeded(getDb(), app, getEncryptionKey());
       if (result === 'failed') {
         console.error('No se pudo renovar el token de Mercado Pago: hay que volver a conectar.');
       }

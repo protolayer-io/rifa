@@ -15,6 +15,21 @@ export interface PreferenceConfig {
 
 const LOCAL_BASE_URL = 'http://localhost:3000';
 
+const PRIVATE_HOST = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0|\[::1\])/;
+
+/**
+ * Si Mercado Pago puede llegar a esta URL. Con una URL local (pruebas en la
+ * compu) rechaza `auto_return` y no puede mandar los webhooks.
+ */
+export function isPublicBaseUrl(url: string | undefined): url is string {
+  if (!url) return false;
+  try {
+    return !PRIVATE_HOST.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
 export function paymentTitle(raffleName: string, numbers: number[]): string {
   return numbers.length === 1
     ? `${raffleName} — número ${numbers[0]}`
@@ -32,6 +47,7 @@ export function buildPreferenceBody(
 ): PreferenceRequest {
   const baseUrl = config.appBaseUrl ?? LOCAL_BASE_URL;
   const returnUrl = `${baseUrl}/?order=${input.orderId}`;
+  const isPublic = isPublicBaseUrl(config.appBaseUrl);
 
   return {
     items: [
@@ -44,9 +60,7 @@ export function buildPreferenceBody(
       },
     ],
     external_reference: input.orderId,
-    notification_url: config.appBaseUrl
-      ? `${config.appBaseUrl}/api/webhooks/mercadopago`
-      : undefined,
+    notification_url: isPublic ? `${config.appBaseUrl}/api/webhooks/mercadopago` : undefined,
     expires: true,
     expiration_date_to: input.expiresAtIso,
     payment_methods: {
@@ -55,7 +69,7 @@ export function buildPreferenceBody(
     binary_mode: true,
     back_urls: { success: returnUrl, pending: returnUrl, failure: returnUrl },
     // MP rechaza auto_return si la URL de retorno no es pública.
-    auto_return: config.appBaseUrl ? 'approved' : undefined,
+    auto_return: isPublic ? 'approved' : undefined,
     statement_descriptor: config.raffleName.slice(0, 22),
   };
 }

@@ -4,7 +4,12 @@ import { getActiveAccessToken } from './mp-connection';
 import { currentRaffleName } from './raffle';
 import { centsToArs } from './money';
 import type { ApprovedPayment } from './payments';
-import { buildPreferenceBody, paymentTitle, type RafflePaymentInput } from './preference';
+import {
+  buildPreferenceBody,
+  isPublicBaseUrl,
+  paymentTitle,
+  type RafflePaymentInput,
+} from './preference';
 
 export interface CreatedPreference {
   id: string;
@@ -218,7 +223,7 @@ async function createDynamicQrOrderInner(
             total_amount: amount,
           },
         ],
-        notification_url: config.appBaseUrl
+        notification_url: isPublicBaseUrl(config.appBaseUrl)
           ? `${config.appBaseUrl}/api/webhooks/mercadopago`
           : undefined,
       }),

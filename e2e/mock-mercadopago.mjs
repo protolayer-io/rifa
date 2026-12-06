@@ -2,6 +2,8 @@
 import { createServer } from 'node:http';
 
 const PORT = Number(process.env.MOCK_MP_PORT ?? 3199);
+/** Access Token que el simulador rechaza (para probar el error en el asistente). */
+const REJECTED_TOKEN = 'APP_USR-rechazado-123456';
 
 const routes = {
   'GET /health': () => ({ ok: true }),
@@ -15,7 +17,10 @@ const routes = {
     public_key: 'APP_USR-e2e-public',
     live_mode: false,
   }),
-  'GET /users/me': () => ({ id: 424242, nickname: 'CLUB_COMEDOR', email: 'comedor@example.com' }),
+  'GET /users/me': (req) =>
+    req.headers.authorization === `Bearer ${REJECTED_TOKEN}`
+      ? [401, { message: 'invalid_token' }]
+      : { id: 424242, nickname: 'CLUB_COMEDOR', email: 'comedor@example.com' },
   'POST /checkout/preferences': () => ({
     id: 'pref-e2e',
     init_point: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=pref-e2e',
@@ -33,6 +38,8 @@ createServer((req, res) => {
     res.end(JSON.stringify({ error: 'not_found', path }));
     return;
   }
-  res.statusCode = req.method === 'POST' ? 201 : 200;
-  res.end(JSON.stringify(handler()));
+  const result = handler(req);
+  const [status, body] = Array.isArray(result) ? result : [req.method === 'POST' ? 201 : 200, result];
+  res.statusCode = status;
+  res.end(JSON.stringify(body));
 }).listen(PORT);

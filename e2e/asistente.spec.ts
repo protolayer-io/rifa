@@ -96,7 +96,7 @@ test.describe.serial('asistente de configuración', () => {
     await expect(page.getByText('La cantidad de números tiene que ser al menos 2')).toBeVisible();
   });
 
-  test('paso 3: sin la aplicación de Mercado Pago avisa qué tiene que cargar el dueño', async ({
+  test('paso 3: sin la aplicación OAuth, el organizador conecta con su Access Token', async ({
     page,
   }) => {
     await page.goto('/admin/login');
@@ -105,8 +105,23 @@ test.describe.serial('asistente de configuración', () => {
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
     await expect(page.getByText('Paso 3 de 4')).toBeVisible();
-    await expect(page.getByText('Falta un paso del dueño del sitio')).toBeVisible();
-    await expect(page.getByText(/MP_CLIENT_ID, MP_CLIENT_SECRET/)).toBeVisible();
+    await expect(page.getByText('Cargá tus credenciales de Mercado Pago')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Mercado Pago Developers' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+
+    const token = page.getByLabel('Access Token');
+    await token.fill('mi-clave');
+    await page.getByRole('button', { name: 'Guardar y verificar' }).click();
+    await expect(page.getByText(/no parece un Access Token/)).toBeVisible();
+
+    await token.fill('APP_USR-rechazado-123456');
+    await page.getByRole('button', { name: 'Guardar y verificar' }).click();
+    await expect(page.getByText(/Mercado Pago no aceptó esa credencial/)).toBeVisible();
+
+    await token.fill('APP_USR-1234567890-120612-abcdef-424242');
+    await page.getByRole('button', { name: 'Guardar y verificar' }).click();
+    await expect(page.getByText('Paso 4 de 4')).toBeVisible();
+    await expect(page.getByText('Cuenta: CLUB_COMEDOR')).toBeVisible();
+    await expect(page.getByText('Se pueden crear cobros')).toBeVisible();
   });
 });

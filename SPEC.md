@@ -100,6 +100,12 @@ conecta su propia cuenta desde el asistente o el panel:
    renovación falla, el panel pide reconectar.
 4. "Desconectar" borra la cuenta y pausa las ventas.
 
+**Alternativa sin aplicación OAuth:** el organizador pega el Access Token de
+su propia aplicación (`POST /api/mercadopago/credentials`). Se verifica con
+`/users/me` y se guarda cifrado con `source = 'manual'`; no vence ni se
+renueva. `ENCRYPTION_KEY` es opcional: si falta, se genera una clave en
+`.rifa-encryption-key` junto a la base.
+
 El token activo es el de la cuenta conectada; si no hay ninguna, se usa
 `MP_ACCESS_TOKEN` (deploys anteriores al asistente).
 
@@ -108,7 +114,7 @@ El token activo es el de la cuenta conectada; si no hay ninguna, se usa
 | Variable | Qué es | Dónde se usa |
 |---|---|---|
 | `MP_CLIENT_ID`, `MP_CLIENT_SECRET` | Credenciales de la aplicación OAuth | Botón "Conectar con Mercado Pago" |
-| `ENCRYPTION_KEY` | Clave (≥32 caracteres) para cifrar los tokens en la base | Guardar la cuenta conectada |
+| `ENCRYPTION_KEY` | Clave (≥32 caracteres) para cifrar los tokens en la base; opcional (si falta se genera junto a la base) | Guardar la cuenta conectada |
 | `MP_ACCESS_TOKEN` | Credencial privada (`APP_USR-…`), opcional | Solo si no se usa OAuth (deploys anteriores) |
 | `NEXT_PUBLIC_MP_PUBLIC_KEY` | Credencial pública | Reservada para futuros widgets del SDK JS (no imprescindible en este flujo) |
 | `MP_WEBHOOK_SECRET` | Clave secreta de webhooks (se genera al configurar la URL de notificaciones en el panel) | Validar `x-signature` |

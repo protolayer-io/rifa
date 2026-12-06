@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/api';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
-import { getMpOAuthApp } from '@/lib/mp-connection';
+import { getEncryptionKey, getMpOAuthApp } from '@/lib/mp-connection';
 import { exchangeAuthorizationCode, fetchMpProfile, saveMpAccount } from '@/lib/mp-oauth';
 import { MP_OAUTH_COOKIE, oauthCookieOptions, verifierForState } from '@/lib/mp-oauth-cookie';
 import { getCurrentSetupProgress } from '@/lib/setup-server';
@@ -30,15 +30,14 @@ export async function GET(request: NextRequest) {
   if (params.get('error')) return back(request, 'cancelado');
   const code = params.get('code');
   const app = getMpOAuthApp();
-  const { encryptionKey } = getConfig();
-  if (!code || !app || !encryptionKey) return back(request, 'error');
+  if (!code || !app) return back(request, 'error');
 
   try {
     const tokens = await exchangeAuthorizationCode(app, code, verifier);
     const profile = await fetchMpProfile(tokens.accessToken, fetch, app.apiBaseUrl).catch(
       () => null,
     );
-    saveMpAccount(getDb(), tokens, profile, encryptionKey);
+    saveMpAccount(getDb(), tokens, profile, getEncryptionKey());
   } catch (error) {
     // El mensaje solo trae el código de error de MP, nunca tokens ni secretos.
     console.error('OAuth Mercado Pago:', error instanceof Error ? error.message : error);

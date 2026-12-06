@@ -38,7 +38,11 @@ export interface MpProfile {
   email: string | null;
 }
 
+/** `oauth`: botón "Conectar"; `manual`: Access Token pegado por el organizador. */
+export type MpAccountSource = 'oauth' | 'manual';
+
 export interface MpAccount {
+  source: MpAccountSource;
   accessToken: string;
   refreshToken: string;
   userId: string;
@@ -161,10 +165,10 @@ export function saveMpAccount(
   const expiresAt = new Date(now.getTime() + tokens.expiresInSeconds * 1000).toISOString();
   db.prepare(
     `INSERT INTO mp_accounts (id, user_id, nickname, email, public_key, access_token_enc,
-       refresh_token_enc, expires_at, connected_at, refreshed_at, refresh_error)
-     VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)
+       refresh_token_enc, expires_at, connected_at, refreshed_at, refresh_error, source)
+     VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 'oauth')
      ON CONFLICT (id) DO UPDATE SET
-       user_id = excluded.user_id, nickname = excluded.nickname, email = excluded.email,
+       source = excluded.source, user_id = excluded.user_id, nickname = excluded.nickname, email = excluded.email,
        public_key = excluded.public_key, access_token_enc = excluded.access_token_enc,
        refresh_token_enc = excluded.refresh_token_enc, expires_at = excluded.expires_at,
        connected_at = excluded.connected_at, refreshed_at = NULL, refresh_error = NULL`,
@@ -181,6 +185,7 @@ export function saveMpAccount(
 }
 
 interface AccountRow {
+  source: MpAccountSource;
   user_id: string;
   nickname: string | null;
   email: string | null;
@@ -197,8 +202,9 @@ export function getMpAccount(db: Db, encryptionKey: string): MpAccount | null {
   const row = db.prepare('SELECT * FROM mp_accounts WHERE id = 1').get() as AccountRow | undefined;
   if (!row) return null;
   return {
+    source: row.source,
     accessToken: decryptSecret(row.access_token_enc, encryptionKey),
-    refreshToken: decryptSecret(row.refresh_token_enc, encryptionKey),
+    refreshToken: row.refresh_token_enc ? decryptSecret(row.refresh_token_enc, encryptionKey) : '',
     userId: row.user_id,
     nickname: row.nickname,
     email: row.email,
@@ -242,6 +248,8 @@ export async function refreshMpAccountIfNeeded(
 ): Promise<RefreshResult> {
   const account = getMpAccount(db, encryptionKey);
   if (!account) return 'no_account';
+  // Las credenciales pegadas a mano no vencen ni tienen refresh token.
+  if (account.source === 'manual') return 'not_needed';
   const remainingMs = new Date(account.expiresAt).getTime() - now.getTime();
   if (remainingMs > REFRESH_BEFORE_DAYS * DAY_MS) return 'not_needed';
 

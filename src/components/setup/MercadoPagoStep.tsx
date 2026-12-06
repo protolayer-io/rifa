@@ -1,6 +1,7 @@
 'use client';
 
 import type { MpOutcome, MpStatus } from '@/lib/mp-status';
+import { ManualCredentialsForm } from '../ManualCredentialsForm';
 import { ErrorMessage, PRIMARY_BUTTON, SECONDARY_BUTTON } from './fields';
 
 interface MercadoPagoStepProps {
@@ -19,7 +20,7 @@ const OUTCOME_MESSAGES: Record<'cancelado' | 'error', string> = {
     'No pudimos conectar tu cuenta. Volvé a tocar "Conectar con Mercado Pago"; si sigue fallando, avisale al dueño del sitio.',
 };
 
-/** Paso 3: conectar la cuenta de Mercado Pago del organizador (OAuth). */
+/** Paso 3: conectar la cuenta de Mercado Pago del organizador (OAuth o credenciales propias). */
 export function MercadoPagoStep({ status, outcome, onBack, onNext }: MercadoPagoStepProps) {
   const isReady = status.kind !== 'not_connected';
 
@@ -42,9 +43,18 @@ export function MercadoPagoStep({ status, outcome, onBack, onNext }: MercadoPago
               {status.nickname && status.email && ` (${status.email})`}
             </p>
           )}
-          <a href={START_URL} className="mt-2 inline-block text-sm font-medium underline">
-            Conectar otra cuenta
-          </a>
+          {status.oauthAvailable ? (
+            <a href={START_URL} className="mt-2 inline-block text-sm font-medium underline">
+              Conectar otra cuenta
+            </a>
+          ) : (
+            <details className="mt-2 text-sm">
+              <summary className="cursor-pointer font-medium underline">Usar otra credencial</summary>
+              <div className="mt-3 rounded-xl bg-white p-4">
+                <ManualCredentialsForm />
+              </div>
+            </details>
+          )}
         </div>
       )}
 
@@ -56,16 +66,7 @@ export function MercadoPagoStep({ status, outcome, onBack, onNext }: MercadoPago
       )}
 
       {status.kind === 'not_connected' &&
-        (status.missingVariables.length > 0 ? (
-          <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
-            <p className="font-semibold">Falta un paso del dueño del sitio</p>
-            <p className="mt-1">
-              Para poder conectar Mercado Pago, quien te pasó este link tiene que cargar en el
-              servidor: <code>{status.missingVariables.join(', ')}</code>. Avisale y volvé a este
-              paso.
-            </p>
-          </div>
-        ) : (
+        (status.oauthAvailable ? (
           <div className="space-y-3">
             <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-600">
               <li>Tocá el botón: se abre Mercado Pago.</li>
@@ -78,6 +79,23 @@ export function MercadoPagoStep({ status, outcome, onBack, onNext }: MercadoPago
             >
               Conectar con Mercado Pago
             </a>
+            <details className="rounded-2xl border border-slate-200 p-4">
+              <summary className="cursor-pointer text-sm font-medium text-slate-700">
+                ¿Preferís usar tus credenciales de Mercado Pago?
+              </summary>
+              <div className="mt-3">
+                <ManualCredentialsForm />
+              </div>
+            </details>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="font-semibold text-slate-800">Cargá tus credenciales de Mercado Pago</p>
+            <ManualCredentialsForm />
+            <p className="text-xs text-slate-400">
+              ¿Preferís un botón &quot;Conectar con Mercado Pago&quot;? El dueño del sitio puede
+              habilitarlo cargando <code>{status.missingVariables.join(', ')}</code>.
+            </p>
           </div>
         ))}
 

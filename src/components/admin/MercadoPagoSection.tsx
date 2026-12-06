@@ -2,7 +2,19 @@
 
 import { useState } from 'react';
 import type { MpOutcome, MpStatus } from '@/lib/mp-status';
+import { ManualCredentialsForm } from '../ManualCredentialsForm';
 import { Card, Notice } from './Card';
+
+function CredentialsDetails({ label }: { label: string }) {
+  return (
+    <details className="rounded-2xl border border-slate-200 p-4">
+      <summary className="cursor-pointer font-medium text-slate-700">{label}</summary>
+      <div className="mt-3">
+        <ManualCredentialsForm />
+      </div>
+    </details>
+  );
+}
 
 interface MercadoPagoSectionProps {
   status: MpStatus;
@@ -54,9 +66,13 @@ export function MercadoPagoSection({ status, outcome }: MercadoPagoSectionProps)
               Cuenta conectada: <strong>{status.nickname ?? status.email ?? 'sin nombre'}</strong>
               {status.nickname && status.email && ` (${status.email})`}
             </p>
-            <p className="text-slate-500">
-              El permiso vence el {formatDate(status.expiresAt)} y se renueva solo.
-            </p>
+            {status.source === 'manual' ? (
+              <p className="text-slate-500">Conectada con tus credenciales (Access Token).</p>
+            ) : (
+              <p className="text-slate-500">
+                El permiso vence el {formatDate(status.expiresAt)} y se renueva solo.
+              </p>
+            )}
             {status.refreshError && (
               <Notice tone="error">
                 ⚠️ No pudimos renovar el permiso de Mercado Pago. Volvé a conectar Mercado Pago para
@@ -64,12 +80,14 @@ export function MercadoPagoSection({ status, outcome }: MercadoPagoSectionProps)
               </Notice>
             )}
             <div className="flex flex-wrap gap-2">
-              <a
-                href={START_URL}
-                className="rounded-xl bg-sky-500 px-4 py-2 font-semibold text-white hover:bg-sky-600"
-              >
-                Reconectar
-              </a>
+              {status.oauthAvailable && (
+                <a
+                  href={START_URL}
+                  className="rounded-xl bg-sky-500 px-4 py-2 font-semibold text-white hover:bg-sky-600"
+                >
+                  Reconectar
+                </a>
+              )}
               <button
                 type="button"
                 onClick={disconnect}
@@ -78,6 +96,7 @@ export function MercadoPagoSection({ status, outcome }: MercadoPagoSectionProps)
                 Desconectar
               </button>
             </div>
+            <CredentialsDetails label="Cambiar las credenciales" />
           </>
         )}
 
@@ -85,23 +104,24 @@ export function MercadoPagoSection({ status, outcome }: MercadoPagoSectionProps)
           <p>Configurado por el dueño del sitio con su propio token.</p>
         )}
 
-        {status.kind === 'not_connected' &&
-          (status.missingVariables.length > 0 ? (
-            <Notice tone="warn">
-              Para conectar Mercado Pago, el dueño del sitio tiene que cargar:{' '}
-              <code>{status.missingVariables.join(', ')}</code>.
-            </Notice>
-          ) : (
-            <>
-              <Notice tone="warn">No hay ninguna cuenta conectada: no se puede cobrar.</Notice>
-              <a
-                href={START_URL}
-                className="inline-block rounded-xl bg-sky-500 px-4 py-2 font-semibold text-white hover:bg-sky-600"
-              >
-                Conectar con Mercado Pago
-              </a>
-            </>
-          ))}
+        {status.kind === 'not_connected' && (
+          <>
+            <Notice tone="warn">No hay ninguna cuenta conectada: no se puede cobrar.</Notice>
+            {status.oauthAvailable ? (
+              <>
+                <a
+                  href={START_URL}
+                  className="inline-block rounded-xl bg-sky-500 px-4 py-2 font-semibold text-white hover:bg-sky-600"
+                >
+                  Conectar con Mercado Pago
+                </a>
+                <CredentialsDetails label="¿Preferís usar tus credenciales?" />
+              </>
+            ) : (
+              <ManualCredentialsForm />
+            )}
+          </>
+        )}
 
         {error && <Notice tone="error">{error}</Notice>}
       </div>
