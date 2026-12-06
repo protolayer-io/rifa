@@ -8,6 +8,9 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
+    // Los tests con archivos, scrypt y procesos hijos tardan más de 5 s en
+    // los runners de GitHub cuando corren con cobertura.
+    testTimeout: 20_000,
     coverage: {
       provider: 'v8',
       include: ['src/lib/**/*.ts'],
