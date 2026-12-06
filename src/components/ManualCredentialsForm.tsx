@@ -68,6 +68,12 @@ export function ManualCredentialsForm({ submitLabel = 'Guardar y verificar' }: {
           (con el botón de copiar) y pegalo acá.
         </li>
       </ol>
+      <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+        💡 Mercado Pago te va a mostrar tareas como &quot;Creá y configurá una order de pago&quot;,
+        &quot;Configurar las notificaciones de pago&quot; o &quot;Salir a producción&quot;.{' '}
+        <strong>Ignoralas:</strong> son para programadores y la rifa ya hace todo eso sola. Solo
+        necesitás el Access Token.
+      </p>
       <label className="block">
         <span className="font-medium text-slate-800">Access Token</span>
         <input

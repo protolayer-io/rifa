@@ -113,6 +113,13 @@ mismos pasos):
    de copiar), pegalo en el sitio y tocá **Guardar y verificar**. El sitio lo prueba con Mercado Pago, te
    muestra tu cuenta y pasa al último paso.
 
+> 💡 En la página de tu aplicación, Mercado Pago muestra "Etapas de
+> integración" con tareas como **Creá y configurá una order de pago**,
+> **Configurar las notificaciones de pago** o **Salir a producción**.
+> **Ignoralas**: son para programadores y la rifa ya las hace sola (crea un
+> cobro por cada compra y recibe los avisos de pago). Solo necesitás el
+> Access Token.
+
 > 🔑 El Access Token es una clave privada: no se la pases a nadie. El sitio la
 > guarda cifrada. Si algún día querés anularla, renovala desde Mercado Pago.
 
