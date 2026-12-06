@@ -21,9 +21,14 @@ import {
 import { isValidContact, isValidName } from '@/lib/validation';
 import { NumberGrid } from './NumberGrid';
 import { PaymentModal } from './PaymentModal';
+import { ShareLinks } from './ShareLinks';
 
 interface RaffleAppProps {
   raffleName: string;
+  /** "¿Para qué es?": se muestra bajo el título y va en el mensaje al compartir. */
+  raffleDescription?: string | null;
+  /** URL pública para compartir (APP_BASE_URL); si falta, la del navegador. */
+  shareUrl?: string | null;
   startNumber: number;
   totalNumbers: number;
   unitPriceCents: number;
@@ -67,6 +72,8 @@ async function fetchOrderForReturn(orderId: string): Promise<PendingOrder | null
 
 export function RaffleApp({
   raffleName,
+  raffleDescription = null,
+  shareUrl = null,
   startNumber,
   totalNumbers,
   unitPriceCents,
@@ -74,6 +81,9 @@ export function RaffleApp({
   maxNumbersPerOrder,
   initialOrderId,
 }: RaffleAppProps) {
+  const shareButtons = (
+    <ShareLinks url={shareUrl} raffleName={raffleName} description={raffleDescription} showUrl={false} />
+  );
   const [grid, setGrid] = useState<GridData>({ sold: [], reserved: [] });
   const [selection, setSelection] = useState<SelectionState>(EMPTY_SELECTION);
   const [name, setName] = useState('');
@@ -233,7 +243,7 @@ export function RaffleApp({
             {raffleName}
           </h1>
           <p className="mt-3 text-lg text-slate-600">
-            Elegí tus números de la suerte y pagá al instante con QR.
+            {raffleDescription?.trim() || 'Elegí tus números de la suerte y pagá al instante con QR.'}
           </p>
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
@@ -343,6 +353,19 @@ export function RaffleApp({
               onNumberClick={handleNumberClick}
             />
           </div>
+        </section>
+
+        <section
+          aria-labelledby="compartir"
+          className="mt-8 rounded-2xl bg-gradient-to-r from-violet-50 to-pink-50 p-5 text-center ring-1 ring-violet-100"
+        >
+          <h2 id="compartir" className="text-lg font-bold text-slate-800">
+            Compartí la rifa
+          </h2>
+          <p className="mt-1 mb-4 text-sm text-slate-600">
+            Si no podés participar, compartirla también ayuda 💜
+          </p>
+          {shareButtons}
         </section>
 
         <footer className="mt-10 space-y-2 text-center text-xs text-slate-400">
@@ -472,6 +495,7 @@ export function RaffleApp({
           order={order}
           onClose={handleModalClose}
           onStatusChange={handleStatusChange}
+          share={shareButtons}
         />
       )}
     </div>
