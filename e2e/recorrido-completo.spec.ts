@@ -60,4 +60,30 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Rifa del Comedor E2E' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Número 50/ })).toBeVisible();
+
+  // Panel: editar el precio se refleja en la página sin redeploy
+  await page.goto('/admin');
+  await page.getByLabel('Valor de cada número').fill('2.500');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByText('Cambios guardados')).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByText(/2\.500/).first()).toBeVisible();
+
+  // Pausar las ventas muestra "en preparación"; reanudarlas vuelve a abrirlas
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Pausar ventas' }).click();
+  await expect(page.getByRole('button', { name: 'Reanudar ventas' })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByText('La rifa está en preparación')).toBeVisible();
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Reanudar ventas' }).click();
+  await expect(page.getByRole('button', { name: 'Pausar ventas' })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /^Número 1\b/ })).toBeVisible();
+
+  // Mercado Pago: muestra la cuenta conectada y el vencimiento del permiso
+  await page.goto('/admin');
+  await expect(page.getByText(/El permiso vence el/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Reconectar' })).toBeVisible();
 });

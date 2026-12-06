@@ -5,7 +5,12 @@ import type { AdminStats } from '@/lib/admin-stats';
 import { formatArs } from '@/lib/money';
 import { MANUAL_PAYMENT_ID, type Order, type OrderStatus } from '@/lib/orders';
 import { parseNumbersInput } from '@/lib/parse-numbers';
-import { ShareLinks } from './ShareLinks';
+import type { MpOutcome, MpStatus } from '@/lib/mp-status';
+import type { RaffleSettings } from '@/lib/settings';
+import { MercadoPagoSection } from './admin/MercadoPagoSection';
+import { PasswordSection } from './admin/PasswordSection';
+import { RaffleSettingsSection } from './admin/RaffleSettingsSection';
+import { SalesSection } from './admin/SalesSection';
 
 interface AdminData {
   stats: AdminStats;
@@ -28,12 +33,21 @@ interface AdminPanelProps {
   /** Recién publicada desde el asistente: mostrar la bienvenida. */
   isWelcome?: boolean;
   shareUrl?: string | null;
+  settings?: RaffleSettings | null;
+  mpStatus?: MpStatus;
+  mpOutcome?: MpOutcome;
+  /** False si entró el dueño con ADMIN_KEY (no hay contraseña que cambiar). */
+  canChangePassword?: boolean;
 }
 
 export function AdminPanel({
   raffleName = 'Rifa Solidaria',
   isWelcome = false,
   shareUrl = null,
+  settings = null,
+  mpStatus = { kind: 'not_connected', missingVariables: [] },
+  mpOutcome = null,
+  canChangePassword = false,
 }: AdminPanelProps) {
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -194,13 +208,19 @@ export function AdminPanel({
           <section className="mt-6 rounded-3xl bg-gradient-to-r from-violet-100 to-pink-100 p-6">
             <h2 className="text-xl font-extrabold text-slate-800">🎉 ¡Tu rifa está publicada!</h2>
             <p className="mt-1 text-slate-700">
-              Ya se pueden comprar números. Compartí este link para que la gente participe:
+              Ya se pueden comprar números. Compartí el link de abajo para que la gente
+              participe 👇
             </p>
-            <div className="mt-4">
-              <ShareLinks url={shareUrl} raffleName={raffleName} />
-            </div>
           </section>
         )}
+
+        <div className="mt-6">
+          <SalesSection
+            isPublished={Boolean(settings?.publishedAt)}
+            raffleName={raffleName}
+            shareUrl={shareUrl}
+          />
+        </div>
 
         {backupError && (
           <p className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{backupError}</p>
@@ -360,6 +380,14 @@ export function AdminPanel({
             </div>
           </>
         )}
+
+        <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          <RaffleSettingsSection settings={settings} />
+          <div className="space-y-6">
+            <MercadoPagoSection status={mpStatus} outcome={mpOutcome} />
+            {canChangePassword && <PasswordSection />}
+          </div>
+        </div>
       </div>
     </div>
   );
