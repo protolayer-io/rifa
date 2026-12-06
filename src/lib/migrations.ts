@@ -244,6 +244,20 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 14,
+    name: 'meta de recaudación',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE fundraising_goal (
+          id          INTEGER PRIMARY KEY CHECK (id = 1),
+          goal_cents  INTEGER,
+          show_amount INTEGER NOT NULL,
+          updated_at  TEXT NOT NULL
+        );
+      `);
+    },
+  },
 ];
 
 export function latestVersion(migrations: Migration[] = MIGRATIONS): number {

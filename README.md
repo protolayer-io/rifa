@@ -172,6 +172,10 @@ Ahí podés:
 - **Publicar novedades** de la causa (texto con el mismo formato que la
   historia y, si querés, una de las fotos). La página muestra las últimas 3
   con "Ver más", y cada una tiene su link para compartir.
+- **Meta de recaudación** (opcional): la página muestra "Llevamos $X de $Y"
+  con una barra (o solo el porcentaje, si preferís no mostrar montos). Suma
+  las ventas, las transferencias confirmadas y las donaciones; al llegar,
+  agradece sin cortar las ventas.
 - **Premio y sorteo:** qué se sortea, fecha y hora (de Argentina) y cómo se
   sortea. Con "Cerrar las ventas solas a la hora del sorteo" activado, a esa
   hora la página deja de vender. Después del sorteo cargás el **número
