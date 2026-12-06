@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "setup:qr": "node scripts/setup-mp-pos.mjs"
+    "setup:qr": "node scripts/setup-mp-pos.mjs",
+    "admin:reset-password": "node scripts/admin-reset-password.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

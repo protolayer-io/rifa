@@ -150,12 +150,30 @@ Usá un gestor de procesos (`pm2`, systemd) y un proxy con HTTPS delante
 
 ## Panel de administración
 
-`https://TU-DOMINIO/admin` — ingresá la `ADMIN_KEY` del `.env`. Vas a ver
-vendidos/reservados/recaudado y todas las órdenes con su comprador y contacto
-(lo que necesitás para hacer el sorteo). Desde ahí también se puede cancelar
-una orden pendiente para liberar sus números y **registrar ventas manuales**
-(efectivo o transferencia): elegís los números, cargás el nombre y quedan
-marcados como "Vendido" en la grilla.
+`https://TU-DOMINIO/admin` — el organizador entra con su **email y
+contraseña** (`/admin/login`). Vas a ver vendidos/reservados/recaudado y todas
+las órdenes con su comprador y contacto (lo que necesitás para hacer el
+sorteo). Desde ahí también se puede cancelar una orden pendiente para liberar
+sus números y **registrar ventas manuales** (efectivo o transferencia): elegís
+los números, cargás el nombre y quedan marcados como "Vendido" en la grilla.
+
+- **Sesión:** cookie `httpOnly` y `SameSite=Lax` que dura 7 días; "Salir" la
+  cierra de verdad (se borra de la base). Los POST del panel verifican que
+  vengan del propio sitio (`Origin`).
+- **Intentos fallidos:** 10 por IP cada 15 minutos.
+- **Clave de emergencia del dueño:** en `/admin/login`, "Soy el dueño del
+  sitio" permite entrar con `ADMIN_KEY`. El header
+  `Authorization: Bearer <ADMIN_KEY>` sigue sirviendo para `curl` y
+  `/api/health`. Si no definís `ADMIN_KEY`, ese acceso queda desactivado.
+- **Olvidé mi contraseña:** el dueño la resetea desde el servidor (en Railway,
+  con `railway ssh`). Sin contraseña genera una al azar y la muestra:
+
+  ```bash
+  npm run admin:reset-password -- organizador@example.com
+  ```
+
+  También sirve para crear la cuenta del organizador si todavía no existe.
+  Cierra las sesiones abiertas.
 
 ## Copias de seguridad
 
