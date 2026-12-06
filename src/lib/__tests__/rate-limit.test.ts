@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { isRateLimited, resetRateLimits } from '../rate-limit';
+import { bucketCount, isRateLimited, resetRateLimits } from '../rate-limit';
 
 beforeEach(() => {
   resetRateLimits();
@@ -24,5 +24,25 @@ describe('isRateLimited', () => {
     const now = 1_000_000;
     isRateLimited('ip-1', 1, 60_000, now);
     expect(isRateLimited('ip-2', 1, 60_000, now)).toBe(false);
+  });
+});
+
+describe('limpieza de memoria', () => {
+  test('las claves vencidas se eliminan del mapa', () => {
+    const now = 1_000_000;
+    for (let i = 0; i < 50; i++) isRateLimited(`ip-${i}`, 5, 60_000, now);
+    expect(bucketCount()).toBe(50);
+
+    // Pasada la ventana, cualquier llamada barre las claves vencidas.
+    isRateLimited('otra', 5, 60_000, now + 61_000);
+
+    expect(bucketCount()).toBe(1);
+  });
+
+  test('no borra claves que siguen dentro de su ventana', () => {
+    const now = 1_000_000;
+    isRateLimited('larga', 5, 15 * 60_000, now);
+    isRateLimited('otra', 5, 60_000, now + 61_000);
+    expect(bucketCount()).toBe(2);
   });
 });

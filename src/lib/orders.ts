@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Db } from './db';
+import { normalizeContact } from './validation';
 
 export type OrderStatus = 'pending' | 'paid' | 'expired' | 'cancelled' | 'conflict';
 
@@ -30,6 +31,13 @@ export class NumbersUnavailableError extends Error {
   constructor(public readonly numbers: number[]) {
     super(`Números no disponibles: ${numbers.join(', ')}`);
     this.name = 'NumbersUnavailableError';
+  }
+}
+
+export class TooManyReservedError extends Error {
+  constructor(public readonly limit: number) {
+    super(`Superaste el máximo de ${limit} números reservados sin pagar`);
+    this.name = 'TooManyReservedError';
   }
 }
 
@@ -111,7 +119,24 @@ export interface CreateOrderInput {
   startNumber: number;
   totalNumbers: number;
   reservationMinutes: number;
+  /** IP del comprador (null si no se pudo determinar). */
+  clientIp?: string | null;
+  /**
+   * Máximo de números reservados sin pagar por comprador (misma IP o mismo
+   * contacto), sumando todas sus órdenes pendientes. Sin valor no se limita.
+   */
+  maxReservedPerClient?: number;
   now?: Date;
+}
+
+function countReservedByClient(db: Db, clientIp: string | null, contactKey: string): number {
+  const row = db
+    .prepare(
+      `SELECT COUNT(*) AS c FROM order_numbers n JOIN orders o ON o.id = n.order_id
+       WHERE o.status = 'pending' AND (o.contact_key = ? OR (? IS NOT NULL AND o.client_ip = ?))`,
+    )
+    .get(contactKey, clientIp, clientIp) as { c: number };
+  return row.c;
 }
 
 export function createOrder(db: Db, input: CreateOrderInput): Order {
@@ -129,7 +154,17 @@ export function createOrder(db: Db, input: CreateOrderInput): Order {
 
   expireStaleOrders(db, now);
 
+  const clientIp = input.clientIp ?? null;
+  const contactKey = normalizeContact(input.buyerContact);
+
   const run = db.transaction((): Order => {
+    if (input.maxReservedPerClient !== undefined) {
+      const reserved = countReservedByClient(db, clientIp, contactKey);
+      if (reserved + numbers.length > input.maxReservedPerClient) {
+        throw new TooManyReservedError(input.maxReservedPerClient);
+      }
+    }
+
     const placeholders = numbers.map(() => '?').join(',');
     const taken = db
       .prepare(`SELECT number FROM order_numbers WHERE number IN (${placeholders})`)
@@ -144,8 +179,8 @@ export function createOrder(db: Db, input: CreateOrderInput): Order {
 
     db.prepare(
       `INSERT INTO orders (id, buyer_name, buyer_contact, status, unit_price, total_amount,
-                           numbers_json, created_at, expires_at)
-       VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?)`,
+                           numbers_json, created_at, expires_at, client_ip, contact_key)
+       VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       id,
       input.buyerName,
@@ -155,6 +190,8 @@ export function createOrder(db: Db, input: CreateOrderInput): Order {
       JSON.stringify(numbers),
       now.toISOString(),
       expiresAt,
+      clientIp,
+      contactKey,
     );
 
     const insertNumber = db.prepare(`INSERT INTO order_numbers (number, order_id) VALUES (?, ?)`);

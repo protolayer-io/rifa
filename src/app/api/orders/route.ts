@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { fail, ok } from '@/lib/api';
+import { getClientIp } from '@/lib/client-ip';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { createDynamicQrOrder, createRafflePreference } from '@/lib/mercadopago';
@@ -10,9 +11,10 @@ import {
   createOrder,
   deleteOrder,
   NumbersUnavailableError,
+  TooManyReservedError,
 } from '@/lib/orders';
 import { isRateLimited } from '@/lib/rate-limit';
-import { isValidContact } from '@/lib/validation';
+import { isValidContact, normalizeContact } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,16 +34,25 @@ const bodySchema = z.object({
     .max(1000, 'Demasiados números en una sola compra'),
 });
 
+const ORDERS_PER_MINUTE = 5;
+const TOO_MANY_REQUESTS = 'Demasiados intentos, esperá un minuto e intentá de nuevo';
+
+let warnedMissingIp = false;
+
 export async function POST(request: NextRequest) {
   const config = getConfig();
   const db = getDb();
 
-  // Se toma el ÚLTIMO salto de x-forwarded-for: es el que agrega el proxy
-  // propio y el cliente no puede falsificarlo (el primero sí).
-  const forwarded = request.headers.get('x-forwarded-for');
-  const ip = forwarded?.split(',').at(-1)?.trim() || 'local';
-  if (isRateLimited(`orders:${ip}`, 5)) {
-    return fail('Demasiados intentos, esperá un minuto e intentá de nuevo', 429);
+  const ip = getClientIp(request.headers, config.trustedProxyHops);
+  if (!ip && !warnedMissingIp) {
+    warnedMissingIp = true;
+    console.warn(
+      'POST /api/orders — no se pudo determinar la IP del cliente: revisá TRUSTED_PROXY_HOPS. ' +
+        'Los límites se aplican solo por contacto.',
+    );
+  }
+  if (ip && isRateLimited(`orders:ip:${ip}`, ORDERS_PER_MINUTE)) {
+    return fail(TOO_MANY_REQUESTS, 429);
   }
 
   let body: unknown;
@@ -53,6 +64,9 @@ export async function POST(request: NextRequest) {
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? 'Datos inválidos', 400);
+  }
+  if (isRateLimited(`orders:contact:${normalizeContact(parsed.data.contact)}`, ORDERS_PER_MINUTE)) {
+    return fail(TOO_MANY_REQUESTS, 429);
   }
   // Evita que una sola orden acapare la rifa (reservation-exhaustion).
   if (parsed.data.numbers.length > config.maxNumbersPerOrder) {
@@ -69,8 +83,17 @@ export async function POST(request: NextRequest) {
       startNumber: config.startNumber,
       totalNumbers: config.totalNumbers,
       reservationMinutes: config.reservationMinutes,
+      clientIp: ip,
+      // Entre todas sus órdenes sin pagar, nadie retiene más que una compra máxima.
+      maxReservedPerClient: config.maxNumbersPerOrder,
     });
   } catch (error) {
+    if (error instanceof TooManyReservedError) {
+      return fail(
+        'Ya tenés números reservados esperando el pago. Pagalos o esperá a que venza la reserva para elegir otros.',
+        429,
+      );
+    }
     if (error instanceof NumbersUnavailableError) {
       return fail(
         `Estos números ya no están disponibles: ${error.numbers.join(', ')}. Actualizá la grilla y elegí otros.`,

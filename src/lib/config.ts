@@ -23,6 +23,9 @@ const configSchema = z.object({
     .regex(/^[A-Za-z0-9]{1,39}$/, 'Solo letras y números, sin espacios ni guiones')
     .default('RIFAVERO1'),
   databasePath: z.string().default('./data/rifa.db'),
+  // Cuántos proxies propios hay delante (Railway: 1; Cloudflare + Railway: 2;
+  // `next start` expuesto directo: 0). Define de dónde sale la IP del cliente.
+  trustedProxyHops: z.coerce.number().int().min(0).max(5).default(1),
 });
 
 export type AppConfig = z.infer<typeof configSchema>;
@@ -46,6 +49,7 @@ export function getConfig(): AppConfig {
     mpUserId: process.env.MP_USER_ID || undefined,
     mpPosExternalId: process.env.MP_POS_EXTERNAL_ID || undefined,
     databasePath: process.env.DATABASE_PATH || undefined,
+    trustedProxyHops: process.env.TRUSTED_PROXY_HOPS || undefined,
   });
   if (!parsed.success) {
     const issues = parsed.error.issues

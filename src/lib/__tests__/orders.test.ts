@@ -11,6 +11,7 @@ import {
   MANUAL_PAYMENT_ID,
   markOrderPaid,
   NumbersUnavailableError,
+  TooManyReservedError,
   attachPreference,
 } from '../orders';
 
@@ -230,3 +231,73 @@ describe('listOrders', () => {
     expect(list.map((o) => o.id)).toEqual([newer.id, older.id]);
   });
 });
+
+describe('límite de números reservados por comprador', () => {
+  const LIMITED = { ...BASE_INPUT, maxReservedPerClient: 20 };
+
+  test('una misma IP no puede reservar más que el límite entre varias órdenes', () => {
+    createOrder(db, { ...LIMITED, clientIp: '1.2.3.4', numbers: range(1, 15) });
+
+    expect(() =>
+      createOrder(db, {
+        ...LIMITED,
+        clientIp: '1.2.3.4',
+        buyerContact: 'otro@example.com',
+        numbers: range(16, 25),
+      }),
+    ).toThrow(TooManyReservedError);
+    expect(getGridState(db).reserved).toHaveLength(15);
+  });
+
+  test('el mismo contacto desde otra IP también cuenta (con otro formato)', () => {
+    createOrder(db, {
+      ...LIMITED,
+      clientIp: '1.1.1.1',
+      buyerContact: '+54 9 11 1234-5678',
+      numbers: range(1, 15),
+    });
+
+    expect(() =>
+      createOrder(db, {
+        ...LIMITED,
+        clientIp: '2.2.2.2',
+        buyerContact: '5491112345678',
+        numbers: range(16, 25),
+      }),
+    ).toThrow(TooManyReservedError);
+  });
+
+  test('al pagarse o vencer la reserva se libera el cupo', () => {
+    const past = new Date(Date.now() - 20 * 60_000);
+    createOrder(db, { ...LIMITED, clientIp: '1.2.3.4', numbers: range(1, 20), now: past });
+    const paid = createOrder(db, {
+      ...LIMITED,
+      clientIp: '9.9.9.9',
+      buyerContact: 'paga@example.com',
+      numbers: range(21, 40),
+    });
+    markOrderPaid(db, paid.id, 'pay-1');
+
+    // La primera venció; la segunda está pagada: ambos clientes pueden volver a reservar.
+    expect(() =>
+      createOrder(db, { ...LIMITED, clientIp: '1.2.3.4', numbers: range(41, 60) }),
+    ).not.toThrow();
+    expect(() =>
+      createOrder(db, {
+        ...LIMITED,
+        clientIp: '9.9.9.9',
+        buyerContact: 'paga@example.com',
+        numbers: range(61, 80),
+      }),
+    ).not.toThrow();
+  });
+
+  test('sin límite configurado no se aplica (ventas manuales del admin)', () => {
+    createOrder(db, { ...BASE_INPUT, numbers: range(1, 50) });
+    expect(() => createOrder(db, { ...BASE_INPUT, numbers: range(51, 100) })).not.toThrow();
+  });
+});
+
+function range(from: number, to: number): number[] {
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+}

@@ -14,6 +14,7 @@ const CONFIG_ENV_KEYS = [
   'MP_WEBHOOK_SECRET',
   'MP_USER_ID',
   'DATABASE_PATH',
+  'TRUSTED_PROXY_HOPS',
 ];
 
 const savedEnv = new Map<string, string | undefined>();
@@ -44,6 +45,15 @@ describe('getConfig', () => {
     expect(config.reservationMinutes).toBe(15);
     expect(config.databasePath).toBe('./data/rifa.db');
     expect(config.mpAccessToken).toBeUndefined();
+    expect(config.trustedProxyHops).toBe(1);
+  });
+
+  test('TRUSTED_PROXY_HOPS acepta 0 (sin proxy) y rechaza negativos', () => {
+    process.env.TRUSTED_PROXY_HOPS = '0';
+    expect(getConfig().trustedProxyHops).toBe(0);
+    resetConfigCache();
+    process.env.TRUSTED_PROXY_HOPS = '-1';
+    expect(() => getConfig()).toThrow(/Configuración inválida/);
   });
 
   test('parsea y convierte los valores del entorno', () => {
