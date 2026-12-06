@@ -3,6 +3,7 @@ import { AdminPanel } from '@/components/AdminPanel';
 import { getAdminSession } from '@/lib/admin-session';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
+import { listImages } from '@/lib/images';
 import { getMpStatus } from '@/lib/mp-connection';
 import { parseMpOutcome } from '@/lib/mp-status';
 import { getRaffleSettings } from '@/lib/settings';
@@ -37,6 +38,7 @@ export default async function AdminPage({
       mpStatus={getMpStatus()}
       mpOutcome={parseMpOutcome(mp)}
       canChangePassword={session.userId !== null}
+      images={listImages(getDb())}
     />
   );
 }

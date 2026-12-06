@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
 import { SETUP_CODE } from '../playwright.config';
 
 /**
@@ -78,6 +79,19 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   await expect(page.getByText('Cambios guardados')).toBeVisible();
   await page.goto('/');
   await expect(page.getByText(/2\.500/).first()).toBeVisible();
+
+  // Panel: subir una foto de la causa → se ve en la página y en la vista previa al compartir
+  await page.goto('/admin');
+  const photo = await sharp({ create: { width: 900, height: 600, channels: 3, background: '#a855f7' } })
+    .jpeg()
+    .toBuffer();
+  await page.getByLabel('Agregar una foto').setInputFiles({ name: 'causa.jpg', mimeType: 'image/jpeg', buffer: photo });
+  await expect(page.getByText('⭐ Principal')).toBeVisible();
+  await page.goto('/');
+  const cover = page.getByRole('region', { name: 'Fotos' }).getByRole('img');
+  await expect(cover).toBeVisible();
+  await expect(cover).toHaveAttribute('src', /^\/api\/images\/[0-9a-f-]{36}$/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/api\/images\/[0-9a-f-]{36}\?v=og$/);
 
   // Pausar las ventas muestra "en preparación"; reanudarlas vuelve a abrirlas
   page.on('dialog', (dialog) => dialog.accept());

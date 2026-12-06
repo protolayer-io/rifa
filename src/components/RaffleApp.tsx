@@ -21,7 +21,9 @@ import {
 import { isValidContact, isValidName } from '@/lib/validation';
 import { NumberGrid } from './NumberGrid';
 import { PaymentModal } from './PaymentModal';
+import { RaffleGallery } from './RaffleGallery';
 import { ShareLinks } from './ShareLinks';
+import type { RaffleImage } from '@/lib/images-types';
 
 interface RaffleAppProps {
   raffleName: string;
@@ -29,6 +31,8 @@ interface RaffleAppProps {
   raffleDescription?: string | null;
   /** URL pública para compartir (APP_BASE_URL); si falta, la del navegador. */
   shareUrl?: string | null;
+  /** Fotos de la causa, en orden (la primera es la principal). */
+  images?: RaffleImage[];
   startNumber: number;
   totalNumbers: number;
   unitPriceCents: number;
@@ -74,6 +78,7 @@ export function RaffleApp({
   raffleName,
   raffleDescription = null,
   shareUrl = null,
+  images = [],
   startNumber,
   totalNumbers,
   unitPriceCents,
@@ -265,6 +270,8 @@ export function RaffleApp({
             <p className="mt-1.5 text-xs text-slate-400">{soldPercent}% vendido</p>
           </div>
         </header>
+
+        <RaffleGallery images={images} raffleName={raffleName} />
 
         {showPendingBanner && (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-800 ring-1 ring-amber-200">

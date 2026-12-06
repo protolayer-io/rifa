@@ -163,6 +163,9 @@ Ahí podés:
 - **Mercado Pago:** ver qué cuenta está conectada, **Reconectar** o
   **Desconectar**.
 - **Cambiar tu contraseña.**
+- **Subir fotos de la causa** (hasta 4): la primera es la principal y es la que
+  aparece al compartir el link. Elegí fotos que la persona esté de acuerdo en
+  mostrar; el sitio les borra la ubicación y otros datos ocultos.
 - **Descargar una copia de seguridad** con todas las ventas. Hacelo antes
   del sorteo.
 
@@ -465,6 +468,11 @@ SQLite (`DATABASE_PATH`). Hay dos copias de seguridad:
 
 Las copias se hacen con la API de backup de SQLite, así que son consistentes
 aunque haya ventas en curso.
+
+**Las fotos de la causa no van en la copia:** se guardan aparte, en la carpeta
+`uploads/` junto a la base (en Railway, `/data/uploads/`, dentro del
+volumen). Si restaurás una copia en otro servidor, las fotos no aparecen hasta
+que las vuelvas a subir desde el panel (o copies esa carpeta).
 
 ### Restaurar una copia
 
