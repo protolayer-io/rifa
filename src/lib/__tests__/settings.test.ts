@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { createDb, type Db } from '../db';
 import { createOrder, markOrderPaid } from '../orders';
 import {
@@ -120,6 +120,19 @@ describe('saveRaffleSettings / getRaffleSettings', () => {
 
   test('lanza un error de validación con datos inválidos', () => {
     expect(() => saveRaffleSettings(db, { ...VALID, totalNumbers: 1 })).toThrow(/cantidad/i);
+  });
+});
+
+describe('caché de la configuración', () => {
+  test('se comparte entre copias del módulo (Next empaqueta páginas y API por separado)', async () => {
+    const { getCachedRaffleSettings } = await import('../settings');
+    expect(getCachedRaffleSettings(db)).toBeNull();
+
+    vi.resetModules();
+    const otherCopy = await import('../settings');
+    otherCopy.saveRaffleSettings(db, VALID);
+
+    expect(getCachedRaffleSettings(db)?.raffleName).toBe('Rifa del Club');
   });
 });
 

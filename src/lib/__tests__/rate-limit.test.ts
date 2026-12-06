@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { bucketCount, isRateLimited, resetRateLimits } from '../rate-limit';
 
 beforeEach(() => {
@@ -44,5 +44,16 @@ describe('limpieza de memoria', () => {
     isRateLimited('larga', 5, 15 * 60_000, now);
     isRateLimited('otra', 5, 60_000, now + 61_000);
     expect(bucketCount()).toBe(2);
+  });
+});
+
+describe('estado compartido', () => {
+  test('las copias del módulo (una por ruta en el build de Next) comparten los contadores', async () => {
+    for (let i = 0; i < 3; i++) isRateLimited('compartida', 3);
+
+    vi.resetModules();
+    const otherCopy = await import('../rate-limit');
+
+    expect(otherCopy.isRateLimited('compartida', 3)).toBe(true);
   });
 });

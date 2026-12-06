@@ -5,6 +5,7 @@ import type { AdminStats } from '@/lib/admin-stats';
 import { formatArs } from '@/lib/money';
 import { MANUAL_PAYMENT_ID, type Order, type OrderStatus } from '@/lib/orders';
 import { parseNumbersInput } from '@/lib/parse-numbers';
+import { ShareLinks } from './ShareLinks';
 
 interface AdminData {
   stats: AdminStats;
@@ -22,7 +23,18 @@ const STATUS_BADGES: Record<OrderStatus, { label: string; className: string }> =
   conflict: { label: '⚠ Conflicto', className: 'bg-rose-100 text-rose-700' },
 };
 
-export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: string }) {
+interface AdminPanelProps {
+  raffleName?: string;
+  /** Recién publicada desde el asistente: mostrar la bienvenida. */
+  isWelcome?: boolean;
+  shareUrl?: string | null;
+}
+
+export function AdminPanel({
+  raffleName = 'Rifa Solidaria',
+  isWelcome = false,
+  shareUrl = null,
+}: AdminPanelProps) {
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Separado de `error`: el refresco periódico lo limpia y este no debe perderse.
@@ -177,6 +189,18 @@ export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: str
             </button>
           </div>
         </div>
+
+        {isWelcome && (
+          <section className="mt-6 rounded-3xl bg-gradient-to-r from-violet-100 to-pink-100 p-6">
+            <h2 className="text-xl font-extrabold text-slate-800">🎉 ¡Tu rifa está publicada!</h2>
+            <p className="mt-1 text-slate-700">
+              Ya se pueden comprar números. Compartí este link para que la gente participe:
+            </p>
+            <div className="mt-4">
+              <ShareLinks url={shareUrl} raffleName={raffleName} />
+            </div>
+          </section>
+        )}
 
         {backupError && (
           <p className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{backupError}</p>
