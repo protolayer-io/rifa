@@ -169,6 +169,9 @@ Ahí podés:
 - **Contar la historia:** para quién es la ayuda (nombre, edad, ciudad), qué
   pasó y una frase destacada. En el texto, una línea en blanco separa
   párrafos, `**así**` queda en negrita y con `- ` al principio armás una lista.
+- **Publicar novedades** de la causa (texto con el mismo formato que la
+  historia y, si querés, una de las fotos). La página muestra las últimas 3
+  con "Ver más", y cada una tiene su link para compartir.
 - **Premio y sorteo:** qué se sortea, fecha y hora (de Argentina) y cómo se
   sortea. Con "Cerrar las ventas solas a la hora del sorteo" activado, a esa
   hora la página deja de vender. Después del sorteo cargás el **número

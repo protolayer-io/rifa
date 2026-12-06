@@ -7,6 +7,7 @@ import { getStory } from "@/lib/story";
 import { getDraw, isDrawToday, isSalesClosedByDraw } from "@/lib/draw";
 import { listPaymentMethods } from "@/lib/payment-methods";
 import { isTransferEnabled } from "@/lib/transfers";
+import { listUpdates } from "@/lib/updates";
 import { parseOrderIdParam } from "@/lib/order-id";
 import { currentRaffleName, getPublishedRaffle } from "@/lib/raffle";
 
@@ -33,6 +34,7 @@ export default async function Home({
       isDrawToday={isDrawToday(draw)}
       paymentMethods={listPaymentMethods(getDb())}
       isTransferEnabled={isTransferEnabled(getDb())}
+      updates={listUpdates(getDb())}
       startNumber={raffle.startNumber}
       totalNumbers={raffle.totalNumbers}
       unitPriceCents={raffle.unitPriceCents}

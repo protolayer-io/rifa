@@ -215,6 +215,21 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 12,
+    name: 'novedades de la causa',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE raffle_updates (
+          id         TEXT PRIMARY KEY,
+          body       TEXT NOT NULL,
+          image_id   TEXT,
+          created_at TEXT NOT NULL,
+          edited_at  TEXT
+        );
+      `);
+    },
+  },
 ];
 
 export function latestVersion(migrations: Migration[] = MIGRATIONS): number {

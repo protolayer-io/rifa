@@ -16,6 +16,8 @@ import { DrawSection } from './admin/DrawSection';
 import type { PaymentMethod } from '@/lib/payment-methods-types';
 import { PaymentMethodsSection } from './admin/PaymentMethodsSection';
 import type { TransferSettings } from '@/lib/transfers';
+import type { RaffleUpdate } from '@/lib/updates-types';
+import { UpdatesSection } from './admin/UpdatesSection';
 
 type Winner = { number: number; buyerName: string; buyerContact: string };
 import { MercadoPagoSection } from './admin/MercadoPagoSection';
@@ -55,6 +57,7 @@ interface AdminPanelProps {
   winner?: Winner | null;
   paymentMethods?: PaymentMethod[];
   transfer?: TransferSettings;
+  updates?: RaffleUpdate[];
 }
 
 export function AdminPanel({
@@ -71,6 +74,7 @@ export function AdminPanel({
   winner = null,
   paymentMethods = [],
   transfer = { enabled: false, reservationHours: 24, receiptWhatsapp: null },
+  updates = [],
 }: AdminPanelProps) {
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -434,6 +438,7 @@ export function AdminPanel({
             <RaffleSettingsSection settings={settings} />
             <ImagesSection images={images} />
             <StorySection story={story} />
+            <UpdatesSection updates={updates} images={images} />
             <DrawSection draw={draw} winner={winner} />
             <PaymentMethodsSection methods={paymentMethods} transfer={transfer} />
           </div>

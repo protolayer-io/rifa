@@ -96,7 +96,7 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   // Panel: cargar la historia → se ve en la página, con formato y sin interpretar HTML
   await page.goto('/admin');
   await page.getByLabel('Nombre de quien recibe la ayuda').fill('Ana');
-  await page.getByLabel('Edad').fill('67');
+  await page.getByLabel('Edad', { exact: true }).fill('67');
   await page.getByLabel('Ciudad o país').fill('La Plata');
   await page.getByLabel('La historia', { exact: true }).fill('Necesita **medicamentos**.\n\n- Estudios\n- <script>alert(1)</script>');
   await page.getByLabel('Frase destacada').fill('Cada aporte suma');
@@ -108,6 +108,20 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   await expect(historia.locator('strong', { hasText: 'medicamentos' })).toBeVisible();
   await expect(historia.getByRole('listitem').filter({ hasText: '<script>alert(1)</script>' })).toBeVisible();
   await expect(historia.getByText('Cada aporte suma')).toBeVisible();
+
+  // Panel: publicar novedades → la más nueva aparece primera, con su ancla
+  await page.goto('/admin');
+  for (const text of ['Ana empezó el tratamiento.', 'Ana salió de **terapia intensiva**.']) {
+    await page.getByLabel('Publicar una novedad').fill(text);
+    await page.getByRole('button', { name: 'Publicar novedad' }).click();
+    await expect(page.getByText('Novedad publicada')).toBeVisible();
+  }
+  await page.goto('/');
+  const novedades = page.getByRole('region', { name: 'Novedades' }).getByRole('listitem');
+  await expect(novedades.first()).toContainText('Ana salió de terapia intensiva.');
+  await expect(novedades.first().locator('strong', { hasText: 'terapia intensiva' })).toBeVisible();
+  await expect(novedades.first()).toHaveAttribute('id', /^novedad-[0-9a-f-]{36}$/);
+  await expect(novedades.nth(1)).toContainText('Ana empezó el tratamiento.');
 
   // Pausar las ventas muestra "en preparación"; reanudarlas vuelve a abrirlas
   page.on('dialog', (dialog) => dialog.accept());
