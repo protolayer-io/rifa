@@ -21,7 +21,11 @@ export async function GET(
 
   // Respaldo del webhook: si sigue pendiente (o expiró hace poco), consultamos
   // a Mercado Pago por external_reference.
-  if ((order.status === 'pending' || order.status === 'expired') && getConfig().mpAccessToken) {
+  if (
+    order.paymentKind === 'mercadopago' &&
+    (order.status === 'pending' || order.status === 'expired') &&
+    getConfig().mpAccessToken
+  ) {
     try {
       const payment = await findApprovedPaymentByOrder(order.id);
       if (payment) {

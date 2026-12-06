@@ -4,12 +4,15 @@ import { lastNumber } from './raffle-range';
 import { normalizeContact } from './validation';
 
 export type OrderStatus = 'pending' | 'paid' | 'expired' | 'cancelled' | 'conflict';
+/** `transfer`: reservada para pagar por transferencia u otro medio (la confirma el admin). */
+export type PaymentKindOfOrder = 'mercadopago' | 'transfer';
 
 export interface Order {
   id: string;
   buyerName: string;
   buyerContact: string;
   status: OrderStatus;
+  paymentKind: PaymentKindOfOrder;
   unitPriceCents: number;
   totalAmountCents: number;
   numbers: number[];
@@ -47,6 +50,7 @@ interface OrderRow {
   buyer_name: string;
   buyer_contact: string;
   status: OrderStatus;
+  payment_kind: PaymentKindOfOrder;
   unit_price: number;
   total_amount: number;
   numbers_json: string;
@@ -63,6 +67,7 @@ function rowToOrder(row: OrderRow): Order {
     buyerName: row.buyer_name,
     buyerContact: row.buyer_contact,
     status: row.status,
+    paymentKind: row.payment_kind,
     unitPriceCents: row.unit_price,
     totalAmountCents: row.total_amount,
     numbers: JSON.parse(row.numbers_json) as number[],
@@ -127,6 +132,7 @@ export interface CreateOrderInput {
    * contacto), sumando todas sus órdenes pendientes. Sin valor no se limita.
    */
   maxReservedPerClient?: number;
+  paymentKind?: PaymentKindOfOrder;
   now?: Date;
 }
 
@@ -180,8 +186,8 @@ export function createOrder(db: Db, input: CreateOrderInput): Order {
 
     db.prepare(
       `INSERT INTO orders (id, buyer_name, buyer_contact, status, unit_price, total_amount,
-                           numbers_json, created_at, expires_at, client_ip, contact_key)
-       VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)`,
+                           numbers_json, created_at, expires_at, client_ip, contact_key, payment_kind)
+       VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       id,
       input.buyerName,
@@ -193,6 +199,7 @@ export function createOrder(db: Db, input: CreateOrderInput): Order {
       expiresAt,
       clientIp,
       contactKey,
+      input.paymentKind ?? 'mercadopago',
     );
 
     const insertNumber = db.prepare(`INSERT INTO order_numbers (number, order_id) VALUES (?, ?)`);

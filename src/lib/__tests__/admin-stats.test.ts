@@ -8,6 +8,7 @@ function order(status: Order['status'], totalAmountCents: number): Order {
     buyerName: 'Ana',
     buyerContact: 'ana@example.com',
     status,
+    paymentKind: 'mercadopago',
     unitPriceCents: totalAmountCents,
     totalAmountCents,
     numbers: [1],

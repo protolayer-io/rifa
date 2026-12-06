@@ -30,6 +30,7 @@ import type { RaffleDraw } from '@/lib/draw-types';
 import { RaffleDrawInfo } from './RaffleDrawInfo';
 import type { PaymentMethod } from '@/lib/payment-methods-types';
 import { OtherPaymentMethods } from './OtherPaymentMethods';
+import { TransferModal, type TransferOrder } from './TransferModal';
 
 interface RaffleAppProps {
   raffleName: string;
@@ -46,6 +47,8 @@ interface RaffleAppProps {
   isDrawToday?: boolean;
   /** "Otras formas de ayudar" (transferencias de otros países, etc.). */
   paymentMethods?: PaymentMethod[];
+  /** Ofrecer "Pagar por transferencia u otro medio" en el carrito. */
+  isTransferEnabled?: boolean;
   startNumber: number;
   totalNumbers: number;
   unitPriceCents: number;
@@ -97,6 +100,7 @@ export function RaffleApp({
   isSalesClosed = false,
   isDrawToday = false,
   paymentMethods = [],
+  isTransferEnabled = false,
   startNumber,
   totalNumbers,
   unitPriceCents,
@@ -113,6 +117,7 @@ export function RaffleApp({
   const [contact, setContact] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
   const [contactTouched, setContactTouched] = useState(false);
+  const [transferOrder, setTransferOrder] = useState<TransferOrder | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [order, setOrder] = useState<PendingOrder | null>(null);
@@ -197,7 +202,7 @@ export function RaffleApp({
     selection.selected.length > 0 && !isOverLimit && nameValid && contactValid && !isSubmitting;
   const totalAmountCents = unitPriceCents * selection.selected.length;
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (payWith: 'mercadopago' | 'transfer' = 'mercadopago') => {
     if (!canSubmit) return;
     setIsSubmitting(true);
     setSubmitError(null);
@@ -209,11 +214,18 @@ export function RaffleApp({
           name: name.trim(),
           contact: contact.trim(),
           numbers: selection.selected,
+          payWith,
         }),
       });
       const json = await res.json();
       if (!json.ok) {
         setSubmitError(json.error ?? 'Algo salió mal, intentá de nuevo.');
+        refreshGrid();
+        return;
+      }
+      if (payWith === 'transfer') {
+        setTransferOrder(json.data);
+        setSelection(EMPTY_SELECTION);
         refreshGrid();
         return;
       }
@@ -495,12 +507,22 @@ export function RaffleApp({
               </div>
               <button
                 type="button"
-                onClick={handleSubmit}
+                onClick={() => handleSubmit()}
                 disabled={!canSubmit}
                 className="rounded-xl bg-gradient-to-r from-fuchsia-500 to-pink-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/40 transition enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {isSubmitting ? 'Generando QR…' : 'Ir a pagar'}
               </button>
+              {isTransferEnabled && (
+                <button
+                  type="button"
+                  onClick={() => handleSubmit('transfer')}
+                  disabled={!canSubmit}
+                  className="rounded-xl px-4 py-3 text-sm font-semibold text-white ring-1 ring-white/40 transition enabled:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Pagar por transferencia u otro medio
+                </button>
+              )}
             </div>
 
             {isOverLimit && (
@@ -518,6 +540,10 @@ export function RaffleApp({
           </div>
         </div>
       </div>
+
+      {transferOrder && (
+        <TransferModal order={transferOrder} methods={paymentMethods} onClose={() => setTransferOrder(null)} />
+      )}
 
       {order && isModalOpen && (
         <PaymentModal

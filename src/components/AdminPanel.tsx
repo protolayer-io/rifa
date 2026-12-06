@@ -15,6 +15,7 @@ import type { RaffleDraw } from '@/lib/draw-types';
 import { DrawSection } from './admin/DrawSection';
 import type { PaymentMethod } from '@/lib/payment-methods-types';
 import { PaymentMethodsSection } from './admin/PaymentMethodsSection';
+import type { TransferSettings } from '@/lib/transfers';
 
 type Winner = { number: number; buyerName: string; buyerContact: string };
 import { MercadoPagoSection } from './admin/MercadoPagoSection';
@@ -53,6 +54,7 @@ interface AdminPanelProps {
   draw?: RaffleDraw;
   winner?: Winner | null;
   paymentMethods?: PaymentMethod[];
+  transfer?: TransferSettings;
 }
 
 export function AdminPanel({
@@ -68,6 +70,7 @@ export function AdminPanel({
   draw = { prize: null, drawAt: null, drawMethod: null, autoPause: true, winningNumber: null },
   winner = null,
   paymentMethods = [],
+  transfer = { enabled: false, reservationHours: 24, receiptWhatsapp: null },
 }: AdminPanelProps) {
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -186,6 +189,18 @@ export function AdminPanel({
     } finally {
       setIsDownloadingBackup(false);
     }
+  };
+
+  const handleConfirm = async (orderId: string) => {
+    if (!confirm('¿Confirmás que recibiste el pago? Los números quedan vendidos.')) return;
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}/confirm`, { method: 'POST' });
+      const json = await res.json();
+      setCancelError(json.ok ? null : (json.error ?? 'No se pudo confirmar el pago'));
+    } catch {
+      setCancelError('Error de conexión: no se pudo confirmar el pago');
+    }
+    load();
   };
 
   const handleCancel = async (orderId: string) => {
@@ -350,10 +365,13 @@ export function AdminPanel({
                 <tbody className="divide-y divide-violet-50">
                   {data.orders.map((order) => {
                     const isManual = order.mpPaymentId === MANUAL_PAYMENT_ID;
+                    const isAwaitingTransfer = order.status === 'pending' && order.paymentKind === 'transfer';
                     const badge =
                       order.status === 'paid' && isManual
                         ? { label: 'Pagada (manual)', className: 'bg-sky-100 text-sky-700' }
-                        : STATUS_BADGES[order.status];
+                        : isAwaitingTransfer
+                          ? { label: 'Esperando comprobante', className: 'bg-amber-100 text-amber-800' }
+                          : STATUS_BADGES[order.status];
                     return (
                       <tr key={order.id} className="text-slate-700">
                         <td className="px-4 py-3 font-semibold">{order.numbers.join(', ')}</td>
@@ -373,7 +391,16 @@ export function AdminPanel({
                             timeStyle: 'short',
                           })}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="space-x-3 whitespace-nowrap px-4 py-3">
+                          {isAwaitingTransfer && (
+                            <button
+                              type="button"
+                              onClick={() => handleConfirm(order.id)}
+                              className="text-xs font-semibold text-emerald-600 hover:text-emerald-800"
+                            >
+                              Confirmar pago
+                            </button>
+                          )}
                           {(order.status === 'pending' ||
                             order.status === 'conflict' ||
                             (order.status === 'paid' && isManual)) && (
@@ -408,7 +435,7 @@ export function AdminPanel({
             <ImagesSection images={images} />
             <StorySection story={story} />
             <DrawSection draw={draw} winner={winner} />
-            <PaymentMethodsSection methods={paymentMethods} />
+            <PaymentMethodsSection methods={paymentMethods} transfer={transfer} />
           </div>
           <div className="space-y-6">
             <MercadoPagoSection status={mpStatus} outcome={mpOutcome} />

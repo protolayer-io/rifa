@@ -111,6 +111,21 @@ describe('reconcileRecentlyExpired', () => {
     expect(getGridState(db, now).sold).toEqual([9]);
   });
 
+  test('no consulta a Mercado Pago por las reservas por transferencia vencidas', async () => {
+    const now = new Date();
+    createOrder(db, {
+      ...BASE_INPUT,
+      numbers: [8],
+      paymentKind: 'transfer',
+      now: new Date(now.getTime() - 20 * 60_000),
+    });
+    const findPayment = vi.fn().mockResolvedValue(null);
+
+    await reconcileRecentlyExpired(db, findPayment, { now, windowMinutes: 60 });
+
+    expect(findPayment).not.toHaveBeenCalled();
+  });
+
   test('expira y revisa órdenes pendientes vencidas aunque nadie haya visitado el sitio', async () => {
     const now = new Date();
     const order = createOrder(db, {
