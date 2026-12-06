@@ -28,6 +28,8 @@ export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: str
   const [error, setError] = useState<string | null>(null);
   // Separado de `error`: el refresco periódico lo limpia y este no debe perderse.
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [backupError, setBackupError] = useState<string | null>(null);
+  const [isDownloadingBackup, setIsDownloadingBackup] = useState(false);
   const [manualNumbers, setManualNumbers] = useState('');
   const [manualName, setManualName] = useState('');
   const [manualContact, setManualContact] = useState('');
@@ -131,6 +133,34 @@ export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: str
     }
   };
 
+  const handleDownloadBackup = async () => {
+    if (!savedKey || isDownloadingBackup) return;
+    setIsDownloadingBackup(true);
+    setBackupError(null);
+    try {
+      const res = await fetch('/api/admin/backup', {
+        headers: { Authorization: `Bearer ${savedKey}` },
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        setBackupError(json?.error ?? 'No se pudo descargar la copia de seguridad');
+        return;
+      }
+      const disposition = res.headers.get('content-disposition') ?? '';
+      const fileName = disposition.match(/filename="([^"]+)"/)?.[1] ?? 'rifa-backup.db';
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setBackupError('Error de conexión: no se pudo descargar la copia de seguridad');
+    } finally {
+      setIsDownloadingBackup(false);
+    }
+  };
+
   const handleCancel = async (orderId: string) => {
     if (!savedKey) return;
     if (!confirm('¿Cancelar esta orden y liberar sus números?')) return;
@@ -179,18 +209,32 @@ export function AdminPanel({ raffleName = 'Rifa Solidaria' }: { raffleName?: str
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-extrabold text-slate-800">{raffleName} — Administración</h1>
-          <button
-            type="button"
-            onClick={() => {
-              sessionStorage.removeItem('rifa-admin-key');
-              setSavedKey(null);
-              setData(null);
-            }}
-            className="text-sm font-medium text-slate-500 hover:text-slate-700"
-          >
-            Salir
-          </button>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={handleDownloadBackup}
+              disabled={isDownloadingBackup}
+              className="text-sm font-medium text-violet-600 hover:text-violet-800 disabled:opacity-50"
+            >
+              {isDownloadingBackup ? 'Preparando copia…' : '⬇ Descargar copia de seguridad'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.removeItem('rifa-admin-key');
+                setSavedKey(null);
+                setData(null);
+              }}
+              className="text-sm font-medium text-slate-500 hover:text-slate-700"
+            >
+              Salir
+            </button>
+          </div>
         </div>
+
+        {backupError && (
+          <p className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{backupError}</p>
+        )}
 
         {error && <p className="mt-4 text-sm text-rose-600">{error}</p>}
 
