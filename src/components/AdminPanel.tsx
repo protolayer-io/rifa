@@ -45,7 +45,7 @@ export function AdminPanel({
   isWelcome = false,
   shareUrl = null,
   settings = null,
-  mpStatus = { kind: 'not_connected', missingVariables: [] },
+  mpStatus = { kind: 'not_connected', missingVariables: [], oauthAvailable: false },
   mpOutcome = null,
   canChangePassword = false,
 }: AdminPanelProps) {

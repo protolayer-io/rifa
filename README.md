@@ -80,6 +80,9 @@ Tocá **Guardar y seguir**.
 
 <img src="docs/img/03-paso-3-mercadopago.png" alt="Paso 3: botón Conectar con Mercado Pago" width="280" align="right">
 
+Hay dos formas. Si ves el botón azul **Conectar con Mercado Pago**, usalo
+(es la más fácil):
+
 1. Tocá el botón azul **Conectar con Mercado Pago**.
 2. Se abre Mercado Pago. **Iniciá sesión con TU cuenta**, la misma donde
    querés recibir la plata.
@@ -90,8 +93,21 @@ Tocá **Guardar y seguir**.
 > permiso para crear cobros que entran directo a tu cuenta. Podés quitarlo
 > cuando quieras desde tu panel (**Desconectar**) o desde Mercado Pago.
 
-Si ves el aviso **"Falta un paso del dueño del sitio"**, avisale a quien te
-pasó el link: le falta configurar algo en el servidor.
+**Si no está el botón**, cargá tus credenciales (el sitio te muestra los
+mismos pasos):
+
+1. Entrá a [Mercado Pago Developers](https://www.mercadopago.com.ar/developers/panel/app)
+   con la cuenta donde querés recibir la plata.
+2. Tocá **Crear aplicación**, poné un nombre (por ejemplo "Rifa") y elegí
+   **Pagos online** y **Checkout Pro**.
+3. Entrá a **Credenciales de producción**. Si te pide activarlas, completá el
+   rubro y el sitio web (podés poner el link de tu rifa).
+4. Copiá el **Access Token** (empieza con `APP_USR-`), pegalo en el sitio y
+   tocá **Guardar y verificar**. El sitio lo prueba con Mercado Pago, te
+   muestra tu cuenta y pasa al último paso.
+
+> 🔑 El Access Token es una clave privada: no se la pases a nadie. El sitio la
+> guarda cifrada. Si algún día querés anularla, renovala desde Mercado Pago.
 
 <br clear="right">
 
@@ -273,8 +289,16 @@ aplicación:
      el permiso no se puede renovar y vence a los 180 días).
 3. Copiá el **Client ID** (número de la aplicación) en `MP_CLIENT_ID` y el
    **Client Secret** en `MP_CLIENT_SECRET`.
-4. Generá `ENCRYPTION_KEY` con `openssl rand -base64 32`: cifra los tokens de
-   la cuenta conectada en la base. Si la cambiás, hay que volver a conectar.
+4. (Recomendado) Generá `ENCRYPTION_KEY` con `openssl rand -base64 32`: cifra
+   los tokens de la cuenta conectada en la base. Si no la definís, el sitio
+   genera una y la guarda junto a la base (`.rifa-encryption-key`, en el
+   volumen). Con la variable, una copia de la base se puede restaurar en otro
+   servidor sin volver a conectar Mercado Pago. Si la clave cambia, hay que
+   volver a conectar.
+
+Sin esta aplicación el sitio funciona igual: el organizador carga su propio
+**Access Token** en el paso 3 (no hace falta `MP_CLIENT_ID` ni
+`MP_CLIENT_SECRET`). La aplicación solo agrega el botón "Conectar".
 5. En la sección **Webhooks** de la aplicación configurá la URL
    `https://TU-DOMINIO/api/webhooks/mercadopago` para el evento **Pagos**, y
    copiá la **clave secreta** generada en `MP_WEBHOOK_SECRET`.

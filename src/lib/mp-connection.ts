@@ -1,14 +1,15 @@
 import { getConfig } from './config';
 import { getDb } from './db';
-import { getMpAccount, hasMpAccount, type MpAccount, type MpOAuthApp } from './mp-oauth';
+import { resolveEncryptionKey } from './encryption-key';
+import { getMpAccount, type MpAccount, type MpOAuthApp } from './mp-oauth';
 import type { MpStatus } from './mp-status';
 
 export const OAUTH_CALLBACK_PATH = '/api/mercadopago/oauth/callback';
 
 /** La aplicación OAuth del dueño, o null si faltan variables. */
 export function getMpOAuthApp(): MpOAuthApp | null {
-  const { mpClientId, mpClientSecret, appBaseUrl, encryptionKey, mpApiBaseUrl } = getConfig();
-  if (!mpClientId || !mpClientSecret || !appBaseUrl || !encryptionKey) return null;
+  const { mpClientId, mpClientSecret, appBaseUrl, mpApiBaseUrl } = getConfig();
+  if (!mpClientId || !mpClientSecret || !appBaseUrl) return null;
   return {
     clientId: mpClientId,
     clientSecret: mpClientSecret,
@@ -24,17 +25,29 @@ export function missingOAuthVariables(): string[] {
     ['MP_CLIENT_ID', config.mpClientId],
     ['MP_CLIENT_SECRET', config.mpClientSecret],
     ['APP_BASE_URL', config.appBaseUrl],
-    ['ENCRYPTION_KEY', config.encryptionKey],
   ]
     .filter(([, value]) => !value)
     .map(([name]) => name as string);
 }
 
-/** Cuenta conectada por OAuth (con los tokens descifrados), o null. */
+/** Clave para cifrar los tokens: ENCRYPTION_KEY o una generada junto a la base. */
+export function getEncryptionKey(): string {
+  const { encryptionKey, databasePath } = getConfig();
+  return resolveEncryptionKey(encryptionKey, databasePath);
+}
+
+/**
+ * Cuenta conectada (con los tokens descifrados), o null. Si no se pueden
+ * descifrar (por ejemplo, se restauró una copia sin su clave), se trata como
+ * no conectada: el organizador vuelve a conectar.
+ */
 export function getConnectedMpAccount(): MpAccount | null {
-  const { encryptionKey } = getConfig();
-  if (!encryptionKey) return null;
-  return getMpAccount(getDb(), encryptionKey);
+  try {
+    return getMpAccount(getDb(), getEncryptionKey());
+  } catch (error) {
+    console.error('No se pudieron leer las credenciales de Mercado Pago: hay que volver a conectar.', error);
+    return null;
+  }
 }
 
 /**
@@ -46,21 +59,24 @@ export function getActiveAccessToken(): string | null {
 }
 
 export function isMercadoPagoReady(): boolean {
-  return hasMpAccount(getDb()) || Boolean(getConfig().mpAccessToken);
+  return getActiveAccessToken() !== null;
 }
 
 /** Estado para mostrar en el asistente y el panel (sin tokens). */
 export function getMpStatus(): MpStatus {
+  const oauthAvailable = getMpOAuthApp() !== null;
   const account = getConnectedMpAccount();
   if (account) {
     return {
       kind: 'connected',
+      oauthAvailable,
+      source: account.source,
       nickname: account.nickname,
       email: account.email,
       expiresAt: account.expiresAt,
       refreshError: account.refreshError,
     };
   }
-  if (getConfig().mpAccessToken) return { kind: 'owner_token' };
-  return { kind: 'not_connected', missingVariables: missingOAuthVariables() };
+  if (getConfig().mpAccessToken) return { kind: 'owner_token', oauthAvailable };
+  return { kind: 'not_connected', oauthAvailable, missingVariables: missingOAuthVariables() };
 }

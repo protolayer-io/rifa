@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 const refresh = vi.fn();
 const state: { app: object | null } = { app: { clientId: '1' } };
 
-vi.mock('../config', () => ({ getConfig: () => ({ encryptionKey: 'k'.repeat(32) }) }));
 vi.mock('../db', () => ({ getDb: () => ({}) }));
-vi.mock('../mp-connection', () => ({ getMpOAuthApp: () => state.app }));
+vi.mock('../mp-connection', () => ({
+  getMpOAuthApp: () => state.app,
+  getEncryptionKey: () => 'k'.repeat(32),
+}));
 vi.mock('../mp-oauth', () => ({
   refreshMpAccountIfNeeded: (...args: unknown[]) => refresh(...args),
 }));

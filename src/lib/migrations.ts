@@ -124,6 +124,13 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 6,
+    name: 'origen de la cuenta de Mercado Pago (OAuth o credenciales propias)',
+    up: (db) => {
+      db.exec(`ALTER TABLE mp_accounts ADD COLUMN source TEXT NOT NULL DEFAULT 'oauth';`);
+    },
+  },
 ];
 
 export function latestVersion(migrations: Migration[] = MIGRATIONS): number {
