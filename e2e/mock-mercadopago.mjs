@@ -15,7 +15,7 @@ const routes = {
     public_key: 'APP_USR-e2e-public',
     live_mode: false,
   }),
-  'GET /users/me': () => ({ id: 424242, nickname: 'COMEDOR_E2E', email: 'comedor@example.com' }),
+  'GET /users/me': () => ({ id: 424242, nickname: 'CLUB_COMEDOR', email: 'comedor@example.com' }),
   'POST /checkout/preferences': () => ({
     id: 'pref-e2e',
     init_point: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=pref-e2e',

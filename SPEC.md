@@ -8,9 +8,12 @@ grilla con los números, selecciona uno o varios, ingresa su nombre y contacto, 
 paga escaneando un código QR (interoperable: lo leen la app de Mercado Pago y
 las apps de los bancos). El sistema confirma el pago en pantalla en tiempo real.
 
-Incluye un panel de administración simple (protegido con clave) para ver ventas
-y estados de pago, registrar ventas manuales (efectivo/transferencia) y
-cancelar órdenes — lo necesario para realizar el sorteo.
+Lo configura el organizador sin saber programar, con un **asistente en
+`/configurar`** (cuenta → datos de la rifa → conectar Mercado Pago con OAuth →
+revisar y publicar). Después lo gestiona desde un **panel `/admin`** con email y
+contraseña: ventas y estados de pago, ventas manuales (efectivo/transferencia),
+cancelar órdenes, editar la rifa, pausar las ventas, compartir el link y
+reconectar Mercado Pago.
 
 ## 2. Stack
 
@@ -21,10 +24,10 @@ cancelar órdenes — lo necesario para realizar el sorteo.
 | Base de datos | SQLite (`better-sqlite3`) | Cero infraestructura, transacciones síncronas atómicas — ideal para la concurrencia de una rifa |
 | Pagos | API de Mercado Pago (Instore/QR) + SDK oficial `mercadopago` (v3) | QR interoperable EMVCo como vía principal; Checkout Pro (`init_point`) como fallback y botón de pago |
 | QR | `qrcode` (npm) | El `qr_data` EMVCo (o el `init_point` de fallback) se renderiza como QR en el cliente |
-| Tests | Vitest | Unit tests de la lógica core |
+| Tests | Vitest + Playwright | Unit/integración de la lógica y rutas; E2E del asistente y del recorrido completo contra un Mercado Pago simulado |
 
-**Requisito de deploy:** proceso Node persistente con disco (VPS, Railway,
-Fly.io, etc.). No serverless puro: SQLite necesita disco persistente y la URL
+**Requisito de deploy:** proceso Node persistente con disco (Railway con un
+volumen en `/data` es el camino documentado; también VPS, Fly.io, etc.). No serverless puro: SQLite necesita disco persistente y la URL
 pública se usa para recibir webhooks.
 
 ## 3. Integración con Mercado Pago (Argentina)
@@ -78,14 +81,35 @@ tarjetas, etc.).
   backend busca pagos por `external_reference` en la API de MP. Esto cubre
   entornos sin webhook (desarrollo local) y demoras de notificación.
 
-### 3.3 Credenciales necesarias (cuenta MP Argentina)
+### 3.3 Conexión de la cuenta: OAuth ("Conectar con Mercado Pago")
 
-Desde [Tus integraciones](https://www.mercadopago.com.ar/developers/panel/app)
-crear una aplicación y obtener:
+El dueño del sitio crea **una** aplicación en
+[Tus integraciones](https://www.mercadopago.com.ar/developers/panel/app) con
+redirect URI `{APP_BASE_URL}/api/mercadopago/oauth/callback`. El organizador
+conecta su propia cuenta desde el asistente o el panel:
+
+1. `GET /api/mercadopago/oauth/start` genera `state` y PKCE (S256), los guarda
+   en una cookie httpOnly de 10 minutos y redirige a
+   `https://auth.mercadopago.com/authorization`.
+2. Mercado Pago vuelve a `/api/mercadopago/oauth/callback?code&state`. Se
+   valida el `state`, se canjea el código (`POST /oauth/token`, un solo uso,
+   10 minutos) y se lee el perfil (`/users/me`).
+3. `access_token` y `refresh_token` se guardan **cifrados** (AES-256-GCM con
+   `ENCRYPTION_KEY`) en `mp_accounts`. El token dura 180 días; un proceso
+   diario lo renueva 30 días antes de vencer (el refresh token rota). Si la
+   renovación falla, el panel pide reconectar.
+4. "Desconectar" borra la cuenta y pausa las ventas.
+
+El token activo es el de la cuenta conectada; si no hay ninguna, se usa
+`MP_ACCESS_TOKEN` (deploys anteriores al asistente).
+
+### 3.4 Variables de Mercado Pago
 
 | Variable | Qué es | Dónde se usa |
 |---|---|---|
-| `MP_ACCESS_TOKEN` | Credencial privada (`APP_USR-…`) | Crear preferencias y consultar pagos (server) |
+| `MP_CLIENT_ID`, `MP_CLIENT_SECRET` | Credenciales de la aplicación OAuth | Botón "Conectar con Mercado Pago" |
+| `ENCRYPTION_KEY` | Clave (≥32 caracteres) para cifrar los tokens en la base | Guardar la cuenta conectada |
+| `MP_ACCESS_TOKEN` | Credencial privada (`APP_USR-…`), opcional | Solo si no se usa OAuth (deploys anteriores) |
 | `NEXT_PUBLIC_MP_PUBLIC_KEY` | Credencial pública | Reservada para futuros widgets del SDK JS (no imprescindible en este flujo) |
 | `MP_WEBHOOK_SECRET` | Clave secreta de webhooks (se genera al configurar la URL de notificaciones en el panel) | Validar `x-signature` |
 | `MP_POS_EXTERNAL_ID` | Identificador de la caja (POS) del QR interoperable (default `RIFASOLIDARIA1`) | Crear/reusar la caja del QR Instore |
@@ -96,26 +120,30 @@ partir del access token vía `GET /users/me`.
 Para probar: usar las credenciales de prueba de la aplicación y cuentas de
 prueba comprador/vendedor que provee MP.
 
-## 4. Configuración (`.env`)
+## 4. Configuración
+
+Los **datos de la rifa** (nombre, descripción, precio, número inicial,
+cantidad, minutos de reserva, máximo por compra) viven en la tabla `settings`
+y se cargan desde el asistente o el panel; el número final se calcula
+(`inicial + cantidad − 1`). Las variables de entorno son solo del servidor:
 
 ```
-RAFFLE_NAME="Rifa Solidaria"
-RAFFLE_TOTAL_NUMBERS=100          # 100 o 1000 (o cualquier N ≥ 2)
-RAFFLE_START_NUMBER=1             # primer número; con 200 y TOTAL=100 → 200 a 299
-RAFFLE_PRICE_PER_NUMBER=1500      # precio por número en ARS
-RESERVATION_MINUTES=15            # cuánto se reservan los números sin pagar
-MAX_NUMBERS_PER_ORDER=20          # tope de números por compra
 APP_BASE_URL=https://rifa.midominio.com
-ADMIN_KEY=una-clave-larga-secreta # acceso al panel /admin
-MP_ACCESS_TOKEN=APP_USR-...
-NEXT_PUBLIC_MP_PUBLIC_KEY=APP_USR-...
+DATABASE_PATH=/data/rifa.db       # en Railway, dentro del volumen
+SETUP_CODE=...                    # código para crear la cuenta del organizador
+ADMIN_KEY=una-clave-larga-secreta # acceso de emergencia del dueño
+MP_CLIENT_ID=... MP_CLIENT_SECRET=... ENCRYPTION_KEY=...
 MP_WEBHOOK_SECRET=...
-MP_POS_EXTERNAL_ID=RIFASOLIDARIA1      # caja del QR interoperable (opcional)
-DATABASE_PATH=./data/rifa.db      # opcional
+MP_POS_EXTERNAL_ID=RIFASOLIDARIA1 # caja del QR interoperable (opcional)
+TRUSTED_PROXY_HOPS=1
 ```
 
-La configuración se valida con `zod` al arrancar: si falta una variable
-obligatoria el servidor falla con un mensaje claro.
+`RAFFLE_*`, `RESERVATION_MINUTES`, `MAX_NUMBERS_PER_ORDER` y
+`MP_ACCESS_TOKEN` se aceptan por compatibilidad: si la base no tiene
+configuración, se copian una vez y la rifa queda publicada.
+
+La configuración se valida con `zod` al arrancar (las variables vacías cuentan
+como no definidas).
 
 ## 5. Modelo de datos
 
@@ -152,6 +180,12 @@ order_numbers (
   intenta re-reclamar los números; si alguno ya fue vendido a otro, la orden
   queda `conflict` y se destaca en el admin para devolver el pago manualmente.
   (Muy improbable: la preferencia de MP expira junto con la reserva.)
+- **Otras tablas** (migraciones versionadas con `PRAGMA user_version`):
+  `settings` (fila única con los datos de la rifa, `setup_completed_at` y
+  `published_at`), `admin_users` (email y hash scrypt), `sessions` (solo el
+  sha256 del token; `user_id` nulo = acceso con `ADMIN_KEY`) y `mp_accounts`
+  (cuenta conectada con tokens cifrados, vencimiento y último error de
+  renovación).
 - **Ventas manuales:** el admin puede registrar ventas por efectivo o
   transferencia; la orden nace directamente `paid` con
   `mp_payment_id = 'manual'` (el contacto es opcional). En la grilla esos
@@ -165,10 +199,22 @@ order_numbers (
 | `POST /api/orders` | Body `{name, contact, numbers[]}`. Valida, reserva, crea QR interoperable + preferencia MP. Devuelve `{orderId, initPoint, qrData, totalAmountCents, numbers, expiresAt}` (`qrData` puede ser `null` si el QR interoperable falló) |
 | `GET /api/orders/{id}/status` | Estado de la orden (con verificación activa contra MP si sigue pendiente) |
 | `POST /api/webhooks/mercadopago` | Webhook de MP (firma validada). Siempre responde 200/201 rápido |
-| `GET /api/health` | Público: `{ status: "ok" }`. Con `Authorization: Bearer <ADMIN_KEY>`: diagnóstico de deploy (qué variables llegaron al proceso, sin exponer valores), commit deployado y último error del QR interoperable |
-| `GET /api/admin/orders` | Lista completa de órdenes con números (header `Authorization: Bearer {ADMIN_KEY}`) |
+| `GET /api/health` | Público: `{ status: "ok" }`. Con `Authorization: Bearer <ADMIN_KEY>`: diagnóstico de deploy (variables presentes sin exponer valores, commit, último error del QR, publicada, Mercado Pago, aviso de almacenamiento) |
+| `POST /api/setup/account` | Crea la cuenta del organizador con `SETUP_CODE` (una sola cuenta; límite de intentos por IP) |
+| `POST /api/setup/checks` · `POST /api/setup/publish` | Chequeos automáticos (Mercado Pago, cobro de prueba, QR, sitio) y publicación |
+| `GET /api/mercadopago/oauth/start` · `GET …/callback` · `POST /api/mercadopago/disconnect` | Conexión OAuth de Mercado Pago (ver 3.3) |
+| `POST /api/admin/login` · `POST /api/admin/logout` | Sesión por cookie httpOnly (email+contraseña, o `ADMIN_KEY`) |
+| `GET/PUT /api/admin/settings` | Datos de la rifa (409 si achicar el rango deja afuera números vendidos o reservados) |
+| `POST /api/admin/publish` | Pausar o reanudar las ventas (`{published}`); reanudar exige Mercado Pago |
+| `POST /api/admin/password` | Cambiar la contraseña (pide la actual; cierra las demás sesiones) |
+| `GET /api/admin/backup` | Descarga una copia de la base |
+| `GET /api/admin/orders` | Lista completa de órdenes con números |
 | `POST /api/admin/orders/{id}/cancel` | Cancela una orden pendiente/conflictiva y libera sus números (misma auth) |
 | `POST /api/admin/orders/manual` | Registra una venta manual (efectivo/transferencia): la orden nace pagada. Body `{name, contact?, numbers[]}` (misma auth) |
+
+Las rutas `/api/admin/*` aceptan la cookie de sesión o
+`Authorization: Bearer {ADMIN_KEY}`. Mientras la rifa no está publicada,
+`/api/numbers` y `POST /api/orders` responden 503.
 
 Todas las respuestas usan el sobre `{ok, data, error}`. Validación de entrada
 con `zod` en cada endpoint.
@@ -214,10 +260,30 @@ Mercado-Pago-friendly), tipografía Geist, bordes redondeados, microanimaciones.
 derivan de `RAFFLE_NAME` (nunca hardcodeados), con la imagen
 `public/og-rifa.jpg` como logo para los previews al compartir el link.
 
-### 7.2 Panel `/admin`
+Si la rifa no está publicada, la página muestra "La rifa está en preparación".
 
-- Gate simple: input de clave (se guarda en `sessionStorage`, viaja como
-  `Bearer`).
+### 7.2 Asistente `/configurar`
+
+Cuatro pasos con indicador de progreso, retomables:
+1. **Cuenta:** código de acceso (`SETUP_CODE`), email y contraseña (≥10).
+2. **Datos de la rifa:** validación en vivo, número final calculado, vista
+   previa de los números y recaudación máxima; "Opciones avanzadas" para
+   reserva y máximo por compra.
+3. **Mercado Pago:** botón "Conectar con Mercado Pago" (OAuth).
+4. **Revisar y publicar:** resumen y chequeos automáticos; ❌ bloquea
+   publicar, ⚠️ (QR) no. Al publicar va al panel con una bienvenida.
+
+### 7.3 Panel `/admin`
+
+- Login con email y contraseña (o la clave de emergencia del dueño); sin
+  sesión redirige a `/admin/login`, con el asistente incompleto a
+  `/configurar`.
+- **Ventas:** abiertas/pausadas, "Pausar ventas"/"Reanudar ventas" y link
+  para compartir (copiar y WhatsApp).
+- **Configuración de la rifa:** el mismo formulario del asistente.
+- **Mercado Pago:** cuenta, vencimiento del permiso, aviso si la renovación
+  falló, "Reconectar" y "Desconectar".
+- **Cambiar contraseña** y **descargar copia de seguridad**.
 - Métricas: vendidos / reservados / disponibles / recaudado.
 - Tabla de órdenes: números, comprador, contacto, monto, estado con color,
   fecha; acción "cancelar / liberar números" para pendientes y conflictos.
@@ -232,7 +298,14 @@ derivan de `RAFFLE_NAME` (nunca hardcodeados), con la imagen
 - Firma de webhooks validada; el estado del pago siempre se re-consulta a la
   API de MP con el access token (nunca se confía en el body del webhook).
 - El monto pagado se compara con `total_amount` de la orden antes de marcar `paid`.
-- Panel admin protegido por `ADMIN_KEY` (comparación en tiempo constante).
+- Panel con sesión por cookie httpOnly, SameSite=Lax y Secure en HTTPS
+  (7 días; en la base solo el hash del token). Las rutas que modifican exigen
+  `Origin` del mismo sitio (CSRF). 10 intentos fallidos por IP bloquean
+  15 minutos.
+- Contraseñas con scrypt; `ADMIN_KEY` y `SETUP_CODE` comparados en tiempo
+  constante. Reset por consola: `npm run admin:reset-password`.
+- Tokens de Mercado Pago cifrados en la base (AES-256-GCM); OAuth con `state`
+  y PKCE.
 - Validación `zod` de todo input de usuario; sanitización implícita por React.
 - Rate-limit liviano en memoria para `POST /api/orders` (por IP).
 
@@ -242,9 +315,12 @@ derivan de `RAFFLE_NAME` (nunca hardcodeados), con la imagen
   validación de firma de webhook.
 - **Integración**: reservas y expiración sobre SQLite en memoria (concurrencia
   de números, sweep, transición paid/conflict); rutas API con mocks del SDK MP.
+- **E2E (Playwright, celular emulado)**: asistente completo y recorrido de
+  punta a punta (cuenta → rifa → OAuth → chequeos → publicar → compra →
+  panel) contra un Mercado Pago simulado (`e2e/mock-mercadopago.mjs`).
 - Cobertura objetivo: ≥80 % de `src/lib`.
 
 ## 10. Fuera de alcance (v1)
 
-- Login/registro, múltiples rifas simultáneas, reembolsos automáticos,
+- Registro de compradores, varios organizadores, múltiples rifas simultáneas, reembolsos automáticos,
   notificaciones por email/SMS al comprador, sorteo automático.

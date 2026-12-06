@@ -11,7 +11,8 @@
     "test:coverage": "vitest run --coverage",
     "setup:qr": "node scripts/setup-mp-pos.mjs",
     "admin:reset-password": "node scripts/admin-reset-password.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "docs:capturas": "CAPTURAS=1 playwright test --project capturas"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

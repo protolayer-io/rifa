@@ -41,7 +41,7 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
 
   // Paso 4: vuelve de Mercado Pago con la cuenta conectada
   await expect(page.getByText('Paso 4 de 4')).toBeVisible();
-  await expect(page.getByText('Cuenta: COMEDOR_E2E')).toBeVisible();
+  await expect(page.getByText('Cuenta: CLUB_COMEDOR')).toBeVisible();
   await expect(page.getByText('Mercado Pago aceptó un cobro de prueba')).toBeVisible();
   await expect(page.getByText('Del 1 al 50')).toBeVisible();
   const publish = page.getByRole('button', { name: 'Publicar rifa 🎉' });

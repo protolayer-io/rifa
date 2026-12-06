@@ -4,6 +4,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const MOCK_MP_PORT = 3199;
+/** `npm run docs:capturas`: regenera las capturas del README (docs/img). */
+const TAKE_SCREENSHOTS = Boolean(process.env.CAPTURAS);
+
+const OAUTH_SITE_ENV = (port: number) => ({
+  APP_BASE_URL: `http://localhost:${port}`,
+  MP_CLIENT_ID: '1234567',
+  MP_CLIENT_SECRET: 'secreto-e2e',
+  ENCRYPTION_KEY: 'clave-de-cifrado-e2e-0123456789abcdef',
+  MP_API_BASE_URL: `http://localhost:${MOCK_MP_PORT}`,
+});
 export const SETUP_CODE = 'codigo-e2e-1234';
 
 // Base nueva en cada corrida: los recorridos arrancan desde un sitio vacío.
@@ -57,6 +67,9 @@ export default defineConfig({
       testMatch: 'recorrido-completo.spec.ts',
       use: { baseURL: 'http://localhost:3101' },
     },
+    ...(TAKE_SCREENSHOTS
+      ? [{ name: 'capturas', testMatch: 'capturas.spec.ts', use: { baseURL: 'http://localhost:3102' } }]
+      : []),
   ],
   webServer: [
     {
@@ -66,12 +79,7 @@ export default defineConfig({
       env: { MOCK_MP_PORT: String(MOCK_MP_PORT) },
     },
     site(3100, {}),
-    site(3101, {
-      APP_BASE_URL: 'http://localhost:3101',
-      MP_CLIENT_ID: '1234567',
-      MP_CLIENT_SECRET: 'secreto-e2e',
-      ENCRYPTION_KEY: 'clave-de-cifrado-e2e-0123456789abcdef',
-      MP_API_BASE_URL: `http://localhost:${MOCK_MP_PORT}`,
-    }),
+    site(3101, OAUTH_SITE_ENV(3101)),
+    ...(TAKE_SCREENSHOTS ? [site(3102, OAUTH_SITE_ENV(3102))] : []),
   ],
 });
