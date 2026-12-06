@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { resetConfigCache } from '@/lib/config';
 import { resetRateLimits } from '@/lib/rate-limit';
+import { saveRaffleSettings, setPublished } from '@/lib/settings';
 
 vi.mock('@/lib/mercadopago', () => ({
   createRafflePreference: async () => ({ id: 'pref', initPoint: 'https://mp.example/x' }),
@@ -14,8 +15,8 @@ vi.mock('@/lib/db', async (importOriginal) => {
 });
 
 const dbModule = (await import('@/lib/db')) as unknown as {
-  createDb: (p: string) => unknown;
-  __holder: { db: unknown };
+  createDb: (p: string) => import('@/lib/db').Db;
+  __holder: { db: import('@/lib/db').Db };
 };
 const { POST } = await import('../route');
 
@@ -37,10 +38,26 @@ beforeEach(() => {
   resetConfigCache();
   resetRateLimits();
   dbModule.__holder.db = dbModule.createDb(':memory:');
+  saveRaffleSettings(dbModule.__holder.db, {
+    raffleName: 'Rifa de prueba',
+    pricePerNumberArs: 1000,
+    startNumber: 1,
+    totalNumbers: 100,
+  });
+  setPublished(dbModule.__holder.db, true);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
 describe('POST /api/orders', () => {
+  test('si la rifa no está publicada responde 503', async () => {
+    setPublished(dbModule.__holder.db, false);
+
+    const res = await POST(orderRequest([1], 'a@example.com'));
+
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/no está abierta/);
+  });
+
   test('una IP no puede reservar toda la rifa con varias órdenes', async () => {
     const first = await POST(orderRequest(range(1, 20), 'a@example.com'));
     const second = await POST(orderRequest(range(21, 40), 'b@example.com'));

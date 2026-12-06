@@ -8,9 +8,11 @@ deja nombre y contacto, escanea el QR y ve la confirmación del pago en vivo.
 
 ## Características
 
-- Grilla de números configurable vía `.env`: cantidad (100, 1000 o los que
-  quieras) y número inicial (`RAFFLE_START_NUMBER`, ej. 200 → rango 200-299
-  con 100 números).
+- Grilla de números configurable: cantidad (100, 1000 o los que quieras) y
+  número inicial (ej. 200 → rango 200-299 con 100 números). La configuración
+  se guarda en la base; las variables `RAFFLE_*` solo sirven como valores
+  iniciales para deploys existentes. Mientras la rifa no esté publicada, la
+  página muestra "La rifa está en preparación".
 - Selección múltiple estilo explorador: clic, `Shift`+clic (rango) y
   `Ctrl`+clic (de a uno). En celulares, cada toque agrega/quita.
 - Reserva temporal de números (15 min por defecto) mientras se paga.

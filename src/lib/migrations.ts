@@ -61,6 +61,27 @@ export const MIGRATIONS: Migration[] = [
                ON orders(status, client_ip, contact_key)`);
     },
   },
+  {
+    version: 3,
+    name: 'configuración de la rifa (una sola fila)',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE settings (
+          id                     INTEGER PRIMARY KEY CHECK (id = 1),
+          raffle_name            TEXT NOT NULL,
+          raffle_description     TEXT,
+          price_per_number_cents INTEGER NOT NULL CHECK (price_per_number_cents > 0),
+          start_number           INTEGER NOT NULL CHECK (start_number >= 0),
+          total_numbers          INTEGER NOT NULL CHECK (total_numbers >= 2),
+          reservation_minutes    INTEGER NOT NULL,
+          max_numbers_per_order  INTEGER NOT NULL,
+          setup_completed_at     TEXT,
+          published_at           TEXT,
+          updated_at             TEXT NOT NULL
+        );
+      `);
+    },
+  },
 ];
 
 export function latestVersion(migrations: Migration[] = MIGRATIONS): number {

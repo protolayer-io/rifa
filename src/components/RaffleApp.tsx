@@ -1,5 +1,6 @@
 'use client';
 
+import { lastNumber } from '@/lib/raffle-range';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { formatArs } from '@/lib/money';
 import { isFinalStatus, type ModalStatus } from '@/lib/payment-status';
@@ -93,7 +94,7 @@ export function RaffleApp({
   const isSelectable = useCallback(
     (n: number) =>
       n >= startNumber &&
-      n <= startNumber + totalNumbers - 1 &&
+      n <= lastNumber(startNumber, totalNumbers) &&
       !sold.has(n) &&
       !reserved.has(n),
     [startNumber, totalNumbers, sold, reserved],

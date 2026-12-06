@@ -1,6 +1,7 @@
 import { fail, ok, requireAdmin } from '@/lib/api';
 import { getConfig } from '@/lib/config';
 import { getLastQrError } from '@/lib/mercadopago';
+import { getCurrentRaffle } from '@/lib/raffle';
 import { checkDatabaseStorage } from '@/lib/storage-check';
 
 export const dynamic = 'force-dynamic';
@@ -16,11 +17,13 @@ export async function GET(request: Request) {
     const denied = requireAdmin(request);
     if (denied) return denied;
     const config = getConfig();
+    const raffle = getCurrentRaffle();
     return ok({
-      raffleName: config.raffleName,
-      startNumber: config.startNumber,
-      totalNumbers: config.totalNumbers,
-      pricePerNumberArs: config.pricePerNumberArs,
+      raffleName: raffle?.raffleName ?? null,
+      startNumber: raffle?.startNumber ?? null,
+      totalNumbers: raffle?.totalNumbers ?? null,
+      unitPriceCents: raffle?.unitPriceCents ?? null,
+      isPublished: Boolean(raffle?.publishedAt),
       hasMpAccessToken: Boolean(config.mpAccessToken),
       hasMpPublicKey: Boolean(config.mpPublicKey),
       hasWebhookSecret: Boolean(config.mpWebhookSecret),

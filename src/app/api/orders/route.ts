@@ -5,7 +5,6 @@ import { getClientIp } from '@/lib/client-ip';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { createDynamicQrOrder, createRafflePreference } from '@/lib/mercadopago';
-import { arsToCents } from '@/lib/money';
 import {
   attachPreference,
   createOrder,
@@ -13,6 +12,7 @@ import {
   NumbersUnavailableError,
   TooManyReservedError,
 } from '@/lib/orders';
+import { getPublishedRaffle } from '@/lib/raffle';
 import { isRateLimited } from '@/lib/rate-limit';
 import { isValidContact, normalizeContact } from '@/lib/validation';
 
@@ -42,6 +42,8 @@ let warnedMissingIp = false;
 export async function POST(request: NextRequest) {
   const config = getConfig();
   const db = getDb();
+  const raffle = getPublishedRaffle();
+  if (!raffle) return fail('La rifa todavía no está abierta a la venta', 503);
 
   const ip = getClientIp(request.headers, config.trustedProxyHops);
   if (!ip && !warnedMissingIp) {
@@ -69,8 +71,8 @@ export async function POST(request: NextRequest) {
     return fail(TOO_MANY_REQUESTS, 429);
   }
   // Evita que una sola orden acapare la rifa (reservation-exhaustion).
-  if (parsed.data.numbers.length > config.maxNumbersPerOrder) {
-    return fail(`Se pueden comprar hasta ${config.maxNumbersPerOrder} números por vez`, 400);
+  if (parsed.data.numbers.length > raffle.maxNumbersPerOrder) {
+    return fail(`Se pueden comprar hasta ${raffle.maxNumbersPerOrder} números por vez`, 400);
   }
 
   let order;
@@ -79,13 +81,13 @@ export async function POST(request: NextRequest) {
       buyerName: parsed.data.name,
       buyerContact: parsed.data.contact,
       numbers: parsed.data.numbers,
-      unitPriceCents: arsToCents(config.pricePerNumberArs),
-      startNumber: config.startNumber,
-      totalNumbers: config.totalNumbers,
-      reservationMinutes: config.reservationMinutes,
+      unitPriceCents: raffle.unitPriceCents,
+      startNumber: raffle.startNumber,
+      totalNumbers: raffle.totalNumbers,
+      reservationMinutes: raffle.reservationMinutes,
       clientIp: ip,
       // Entre todas sus órdenes sin pagar, nadie retiene más que una compra máxima.
-      maxReservedPerClient: config.maxNumbersPerOrder,
+      maxReservedPerClient: raffle.maxNumbersPerOrder,
     });
   } catch (error) {
     if (error instanceof TooManyReservedError) {

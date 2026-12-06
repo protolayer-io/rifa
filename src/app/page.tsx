@@ -1,7 +1,7 @@
 import { RaffleApp } from "@/components/RaffleApp";
-import { getConfig } from "@/lib/config";
-import { arsToCents } from "@/lib/money";
+import { RaffleComingSoon } from "@/components/RaffleComingSoon";
 import { parseOrderIdParam } from "@/lib/order-id";
+import { currentRaffleName, getPublishedRaffle } from "@/lib/raffle";
 
 export const dynamic = "force-dynamic";
 
@@ -10,16 +10,17 @@ export default async function Home({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const config = getConfig();
+  const raffle = getPublishedRaffle();
+  if (!raffle) return <RaffleComingSoon raffleName={currentRaffleName()} />;
   const { order } = await searchParams;
   return (
     <RaffleApp
-      raffleName={config.raffleName}
-      startNumber={config.startNumber}
-      totalNumbers={config.totalNumbers}
-      unitPriceCents={arsToCents(config.pricePerNumberArs)}
-      reservationMinutes={config.reservationMinutes}
-      maxNumbersPerOrder={config.maxNumbersPerOrder}
+      raffleName={raffle.raffleName}
+      startNumber={raffle.startNumber}
+      totalNumbers={raffle.totalNumbers}
+      unitPriceCents={raffle.unitPriceCents}
+      reservationMinutes={raffle.reservationMinutes}
+      maxNumbersPerOrder={raffle.maxNumbersPerOrder}
       initialOrderId={parseOrderIdParam(order)}
     />
   );
