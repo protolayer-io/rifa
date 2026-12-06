@@ -1,8 +1,8 @@
-# Rifa Vero — Especificación
+# Rifa Solidaria — Especificación
 
 ## 1. Resumen
 
-**Rifa Vero** es un sitio web de una sola página para vender números de una rifa
+**Rifa Solidaria** es un sitio web de una sola página para vender números de una rifa
 (típicamente de 100 o de 1000 números). No requiere registro: el comprador ve una
 grilla con los números, selecciona uno o varios, ingresa su nombre y contacto, y
 paga escaneando un código QR (interoperable: lo leen la app de Mercado Pago y
@@ -50,7 +50,7 @@ Al crear una orden el backend genera **dos** medios de pago:
      (`lastQrError`) para diagnóstico, y el modal usa el fallback.
 2. **Preferencia de Checkout Pro** (fallback + botón de pago): se crea siempre
    (`POST /checkout/preferences` vía SDK) con:
-   - `items`: un ítem "Rifa Vero — números X, Y, Z" con `unit_price` = precio ×
+   - `items`: un ítem "Rifa Solidaria — números X, Y, Z" con `unit_price` = precio ×
      cantidad, `currency_id: "ARS"`.
    - `external_reference`: el `id` de la orden local (UUID) — es la clave que
      une el pago con la orden.
@@ -88,7 +88,7 @@ crear una aplicación y obtener:
 | `MP_ACCESS_TOKEN` | Credencial privada (`APP_USR-…`) | Crear preferencias y consultar pagos (server) |
 | `NEXT_PUBLIC_MP_PUBLIC_KEY` | Credencial pública | Reservada para futuros widgets del SDK JS (no imprescindible en este flujo) |
 | `MP_WEBHOOK_SECRET` | Clave secreta de webhooks (se genera al configurar la URL de notificaciones en el panel) | Validar `x-signature` |
-| `MP_POS_EXTERNAL_ID` | Identificador de la caja (POS) del QR interoperable (default `RIFAVERO1`) | Crear/reusar la caja del QR Instore |
+| `MP_POS_EXTERNAL_ID` | Identificador de la caja (POS) del QR interoperable (default `RIFASOLIDARIA1`) | Crear/reusar la caja del QR Instore |
 
 El *user id* de la cuenta (collector) **no** se configura: se detecta solo a
 partir del access token vía `GET /users/me`.
@@ -99,7 +99,7 @@ prueba comprador/vendedor que provee MP.
 ## 4. Configuración (`.env`)
 
 ```
-RAFFLE_NAME="Rifa Vero"
+RAFFLE_NAME="Rifa Solidaria"
 RAFFLE_TOTAL_NUMBERS=100          # 100 o 1000 (o cualquier N ≥ 2)
 RAFFLE_START_NUMBER=1             # primer número; con 200 y TOTAL=100 → 200 a 299
 RAFFLE_PRICE_PER_NUMBER=1500      # precio por número en ARS
@@ -110,7 +110,7 @@ ADMIN_KEY=una-clave-larga-secreta # acceso al panel /admin
 MP_ACCESS_TOKEN=APP_USR-...
 NEXT_PUBLIC_MP_PUBLIC_KEY=APP_USR-...
 MP_WEBHOOK_SECRET=...
-MP_POS_EXTERNAL_ID=RIFAVERO1      # caja del QR interoperable (opcional)
+MP_POS_EXTERNAL_ID=RIFASOLIDARIA1      # caja del QR interoperable (opcional)
 DATABASE_PATH=./data/rifa.db      # opcional
 ```
 
@@ -180,7 +180,7 @@ Mercado-Pago-friendly), tipografía Geist, bordes redondeados, microanimaciones.
 
 ### 7.1 Página principal `/`
 
-1. **Header**: título "Rifa Vero" con degradado, subtítulo, precio por número
+1. **Header**: título "Rifa Solidaria" con degradado, subtítulo, precio por número
    y barra de progreso de vendidos.
 2. **Instrucciones amigables** (3 pasos ilustrados) + tip visible con teclas
    `Shift` y `Ctrl` estilizadas como `<kbd>`. En pantallas táctiles el tip se

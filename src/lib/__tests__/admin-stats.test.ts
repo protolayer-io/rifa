@@ -5,8 +5,8 @@ import type { Order } from '../orders';
 function order(status: Order['status'], totalAmountCents: number): Order {
   return {
     id: `${status}-${totalAmountCents}`,
-    buyerName: 'Vero',
-    buyerContact: 'vero@example.com',
+    buyerName: 'Ana',
+    buyerContact: 'ana@example.com',
     status,
     unitPriceCents: totalAmountCents,
     totalAmountCents,

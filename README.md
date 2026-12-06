@@ -1,4 +1,4 @@
-# Rifa Vero 🎟️
+# Rifa Solidaria 🎟️
 
 Sitio web para vender números de una rifa con pago por **código QR de Mercado
 Pago** (Argentina). Sin registro: el comprador elige sus números en una grilla,
@@ -63,7 +63,7 @@ polling contra la API de Mercado Pago cada pocos segundos.
 
 El QR que se muestra es una trama EMVCo que escanean la app de MP y las de los
 bancos. Necesita una caja (POS) en tu cuenta, identificada por
-`MP_POS_EXTERNAL_ID` (default `RIFAVERO1`): se **crea sola** en el primer pago
+`MP_POS_EXTERNAL_ID` (default `RIFASOLIDARIA1`): se **crea sola** en el primer pago
 si no existe, o podés crearla a mano con `npm run setup:qr`. El user id de la
 cuenta se detecta automáticamente desde el access token. Si el QR interoperable
 falla, el sitio cae solo al QR con el link de Checkout Pro (podés ver el último

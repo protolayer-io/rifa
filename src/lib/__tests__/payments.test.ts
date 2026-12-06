@@ -8,8 +8,8 @@ import {
 } from '../payments';
 
 const BASE_INPUT = {
-  buyerName: 'Vero',
-  buyerContact: 'vero@example.com',
+  buyerName: 'Ana',
+  buyerContact: 'ana@example.com',
   unitPriceCents: 150000,
   startNumber: 1,
   totalNumbers: 100,

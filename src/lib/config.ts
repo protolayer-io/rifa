@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const configSchema = z.object({
-  raffleName: z.string().min(1).default('Rifa Vero'),
+  raffleName: z.string().min(1).default('Rifa Solidaria'),
   totalNumbers: z.coerce.number().int().min(2).max(10_000).default(100),
   // Primer número de la rifa: el rango es [startNumber, startNumber + totalNumbers - 1].
   startNumber: z.coerce.number().int().min(0).max(1_000_000).default(1),
@@ -21,7 +21,7 @@ const configSchema = z.object({
   mpPosExternalId: z
     .string()
     .regex(/^[A-Za-z0-9]{1,39}$/, 'Solo letras y números, sin espacios ni guiones')
-    .default('RIFAVERO1'),
+    .default('RIFASOLIDARIA1'),
   databasePath: z.string().default('./data/rifa.db'),
   // Cuántos proxies propios hay delante (Railway: 1; Cloudflare + Railway: 2;
   // `next start` expuesto directo: 0). Define de dónde sale la IP del cliente.
