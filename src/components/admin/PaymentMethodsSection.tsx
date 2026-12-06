@@ -2,7 +2,9 @@
 
 import { useId, useState, type FormEvent } from 'react';
 import { KINDS, methodFields, methodTitle, REGIONS, type PaymentKind, type PaymentMethod, type RegionCode } from '@/lib/payment-methods-types';
+import type { TransferSettings } from '@/lib/transfers';
 import { Card } from './Card';
+import { TransferSettingsForm } from './TransferSettingsForm';
 
 const INPUT = 'mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-200';
 
@@ -115,7 +117,7 @@ function MethodForm({ initial, onSaved, onCancel, editingId }: { initial: Draft;
 }
 
 /** Panel: cargar los datos para transferir desde otros países. */
-export function PaymentMethodsSection({ methods: initial }: { methods: PaymentMethod[] }) {
+export function PaymentMethodsSection({ methods: initial, transfer }: { methods: PaymentMethod[]; transfer: TransferSettings }) {
   const [methods, setMethods] = useState(initial);
   const [editing, setEditing] = useState<{ id: string | null; draft: Draft } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -177,6 +179,7 @@ export function PaymentMethodsSection({ methods: initial }: { methods: PaymentMe
             {error}
           </p>
         )}
+        <TransferSettingsForm initial={transfer} hasMethods={methods.length > 0} />
       </div>
     </Card>
   );

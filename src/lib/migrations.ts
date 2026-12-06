@@ -199,6 +199,22 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 11,
+    name: 'reservas pagadas por transferencia',
+    up: (db) => {
+      db.exec(`
+        ALTER TABLE orders ADD COLUMN payment_kind TEXT NOT NULL DEFAULT 'mercadopago';
+        CREATE TABLE transfer_settings (
+          id                INTEGER PRIMARY KEY CHECK (id = 1),
+          enabled           INTEGER NOT NULL,
+          reservation_hours INTEGER NOT NULL,
+          receipt_whatsapp  TEXT,
+          updated_at        TEXT NOT NULL
+        );
+      `);
+    },
+  },
 ];
 
 export function latestVersion(migrations: Migration[] = MIGRATIONS): number {

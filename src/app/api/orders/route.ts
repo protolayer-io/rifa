@@ -14,6 +14,7 @@ import {
 } from '@/lib/orders';
 import { getDraw, isSalesClosedByDraw } from '@/lib/draw';
 import { getPublishedRaffle } from '@/lib/raffle';
+import { getTransferSettings, isTransferEnabled, orderCode, receiptWhatsappUrl } from '@/lib/transfers';
 import { isRateLimited } from '@/lib/rate-limit';
 import { isValidContact, normalizeContact } from '@/lib/validation';
 
@@ -33,6 +34,8 @@ const bodySchema = z.object({
     .array(z.number().int().min(0))
     .min(1, 'Elegí al menos un número')
     .max(1000, 'Demasiados números en una sola compra'),
+  /** `transfer`: reserva larga para pagar por transferencia u otro medio. */
+  payWith: z.enum(['mercadopago', 'transfer']).default('mercadopago'),
 });
 
 const ORDERS_PER_MINUTE = 5;
@@ -79,6 +82,12 @@ export async function POST(request: NextRequest) {
     return fail(`Se pueden comprar hasta ${raffle.maxNumbersPerOrder} números por vez`, 400);
   }
 
+  const isTransfer = parsed.data.payWith === 'transfer';
+  const transfer = getTransferSettings(db);
+  if (isTransfer && !isTransferEnabled(db)) {
+    return fail('El pago por transferencia no está disponible', 409);
+  }
+
   let order;
   try {
     order = createOrder(db, {
@@ -88,7 +97,8 @@ export async function POST(request: NextRequest) {
       unitPriceCents: raffle.unitPriceCents,
       startNumber: raffle.startNumber,
       totalNumbers: raffle.totalNumbers,
-      reservationMinutes: raffle.reservationMinutes,
+      reservationMinutes: isTransfer ? transfer.reservationHours * 60 : raffle.reservationMinutes,
+      paymentKind: isTransfer ? 'transfer' : 'mercadopago',
       clientIp: ip,
       // Entre todas sus órdenes sin pagar, nadie retiene más que una compra máxima.
       maxReservedPerClient: raffle.maxNumbersPerOrder,
@@ -107,6 +117,23 @@ export async function POST(request: NextRequest) {
       );
     }
     return fail(error instanceof Error ? error.message : 'No se pudo crear la orden', 400);
+  }
+
+  if (isTransfer) {
+    return ok(
+      {
+        orderId: order.id,
+        orderCode: orderCode(order.id),
+        payWith: 'transfer',
+        receiptUrl: transfer.receiptWhatsapp
+          ? receiptWhatsappUrl(transfer.receiptWhatsapp, order, raffle.raffleName)
+          : null,
+        totalAmountCents: order.totalAmountCents,
+        numbers: order.numbers,
+        expiresAt: order.expiresAt,
+      },
+      { status: 201 },
+    );
   }
 
   try {

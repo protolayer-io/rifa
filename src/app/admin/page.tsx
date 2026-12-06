@@ -7,6 +7,7 @@ import { listImages } from '@/lib/images';
 import { getStory } from '@/lib/story';
 import { getDraw, getWinner } from '@/lib/draw';
 import { listPaymentMethods } from '@/lib/payment-methods';
+import { getTransferSettings } from '@/lib/transfers';
 import { getMpStatus } from '@/lib/mp-connection';
 import { parseMpOutcome } from '@/lib/mp-status';
 import { getRaffleSettings } from '@/lib/settings';
@@ -46,6 +47,7 @@ export default async function AdminPage({
       draw={getDraw(getDb())}
       winner={getWinner(getDb())}
       paymentMethods={listPaymentMethods(getDb())}
+      transfer={getTransferSettings(getDb())}
     />
   );
 }

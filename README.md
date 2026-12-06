@@ -179,6 +179,13 @@ Ahí podés:
   Zelle, PayPal u otro). La página los muestra agrupados por país, con un
   botón para copiar cada dato. Se publica todo lo que cargues: evitá
   documentos de identidad o datos que no hagan falta para transferir.
+- **Reservas por transferencia:** con la opción activada (y al menos un medio
+  cargado), el carrito ofrece "Pagar por transferencia u otro medio". Los
+  números quedan reservados las horas que elijas (24 por defecto) con un
+  código de orden; si cargaste un WhatsApp, el comprador te manda el
+  comprobante con un toque. En la tabla de órdenes aparecen como **Esperando
+  comprobante**: **Confirmar pago** las deja vendidas y **Cancelar** libera los
+  números. Si nadie confirma a tiempo, la reserva vence sola.
 - **Descargar una copia de seguridad** con todas las ventas. Hacelo antes
   del sorteo.
 

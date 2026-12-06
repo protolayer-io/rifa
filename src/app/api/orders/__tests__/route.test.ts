@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { resetConfigCache } from '@/lib/config';
 import { resetRateLimits } from '@/lib/rate-limit';
 import { saveDraw } from '@/lib/draw';
+import { getOrder } from '@/lib/orders';
+import { addPaymentMethod } from '@/lib/payment-methods';
+import { saveTransferSettings } from '@/lib/transfers';
 import { saveRaffleSettings, setPublished } from '@/lib/settings';
 
 vi.mock('@/lib/mercadopago', () => ({
@@ -72,6 +75,37 @@ describe('POST /api/orders', () => {
     saveDraw(dbModule.__holder.db, { drawAt: '2020-01-01T21:00', autoPause: false });
 
     expect((await POST(orderRequest([1], 'a@example.com'))).status).toBe(201);
+  });
+
+  test('reserva por transferencia: dura las horas configuradas y no pasa por Mercado Pago', async () => {
+    const db = dbModule.__holder.db;
+    addPaymentMethod(db, { region: 'VE', kind: 'pago_movil', fields: { bank: 'Banesco', phone: '0414' } });
+    saveTransferSettings(db, { enabled: true, reservationHours: 48, receiptWhatsapp: '+54 9 11 5555-6666' });
+    const req = new NextRequest('http://localhost/api/orders', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '1.2.3.4' },
+      body: JSON.stringify({ name: 'Luis', contact: 'luis@example.com', numbers: [7], payWith: 'transfer' }),
+    });
+
+    const res = await POST(req);
+
+    expect(res.status).toBe(201);
+    const { data } = await res.json();
+    expect(data).toMatchObject({ payWith: 'transfer', numbers: [7], orderCode: data.orderId.slice(0, 8).toUpperCase() });
+    expect(data.receiptUrl).toMatch(/^https:\/\/wa\.me\/5491155556666\?text=/);
+    expect(data.initPoint).toBeUndefined();
+    const hours = (new Date(data.expiresAt).getTime() - Date.now()) / 3_600_000;
+    expect(hours).toBeGreaterThan(47.9);
+    expect(getOrder(db, data.orderId)?.paymentKind).toBe('transfer');
+  });
+
+  test('si las transferencias no están activas responde 409', async () => {
+    const req = new NextRequest('http://localhost/api/orders', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '1.2.3.4' },
+      body: JSON.stringify({ name: 'Luis', contact: 'luis@example.com', numbers: [7], payWith: 'transfer' }),
+    });
+    expect((await POST(req)).status).toBe(409);
   });
 
   test('una IP no puede reservar toda la rifa con varias órdenes', async () => {

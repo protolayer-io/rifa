@@ -75,7 +75,8 @@ export async function reconcileRecentlyExpired(
   const candidates = db
     .prepare(
       `SELECT id FROM orders
-       WHERE status = 'expired' AND mp_payment_id IS NULL AND expires_at >= ?`,
+       WHERE status = 'expired' AND mp_payment_id IS NULL AND expires_at >= ?
+         AND payment_kind = 'mercadopago'`,
     )
     .all(since) as { id: string }[];
 

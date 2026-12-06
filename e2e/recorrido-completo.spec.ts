@@ -148,6 +148,30 @@ test('el organizador configura y publica la rifa de punta a punta', async ({ pag
   await expect(otras.getByText('0414-1234567')).toBeVisible();
   await expect(otras.getByRole('button', { name: 'Copiar Teléfono' })).toBeVisible();
 
+  // Reserva por transferencia: activar → reservar → confirmar en el panel → vendido
+  await page.goto('/admin');
+  await page.getByLabel(/Reservar números pagando por transferencia/).check();
+  await page.getByLabel('WhatsApp para el comprobante (opcional)').fill('+54 9 11 5555-6666');
+  await page.getByRole('button', { name: 'Guardar reservas por transferencia' }).click();
+  await expect(page.getByText('✅ Guardado.')).toBeVisible();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Número 12', exact: true }).click();
+  await page.getByLabel('Tu nombre').fill('Luis Pérez');
+  await page.getByLabel('Email o teléfono').fill('luis@example.com');
+  await page.getByRole('button', { name: 'Pagar por transferencia u otro medio' }).click();
+  const reserva = page.getByRole('dialog', { name: /esperando tu pago/ });
+  await expect(reserva.getByText(/Código de tu orden/)).toBeVisible();
+  await expect(reserva.getByRole('link', { name: 'Mandar el comprobante por WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/5491155556666\?text=/);
+  await reserva.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page.getByRole('button', { name: 'Número 12, reservado' })).toBeVisible();
+  await page.goto('/admin');
+  const fila = page.getByRole('row').filter({ hasText: 'Luis Pérez' });
+  await expect(fila.getByText('Esperando comprobante')).toBeVisible();
+  await fila.getByRole('button', { name: 'Confirmar pago' }).click();
+  await expect(fila.getByText('Pagada (manual)')).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Número 12, vendido' })).toBeVisible();
+
   // Mercado Pago: muestra la cuenta conectada y el vencimiento del permiso
   await page.goto('/admin');
   await expect(page.getByText(/El permiso vence el/)).toBeVisible();
